@@ -8,7 +8,7 @@ Anonymous 1-on-1 text chat with one real person, somewhere in the world. No sign
 
 ## How it works
 
-- One-tap Start, matched by language, vibe, interests and region preference — all filters free
+- One-tap Start, instant random match — language, vibe, interests and region preferences are free and only break ties, never delay a match. Don't like them? Skip straight to the next stranger
 - Both sides see each other's country name and flag
 - Shared icebreaker, mini-games only when both agree
 - Photo/video sharing only with the other person's consent, one item at a time; metadata and original filenames are stripped

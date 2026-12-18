@@ -78,7 +78,7 @@ match p95 > 2 s in production metrics.
   shared `any` shard. Cross-language "Any" users go to `any`, which is
   also the overflow valve. Bridges (Hindi↔Urdu etc.) stay inside groups.
 - Known trade-off: a user in a small shard waits longer for a preference
-  match; the 15 s anyone-fallback only sees their shard. Mitigate by
+  match; instant random matching only sees their shard. Mitigate by
   merging small groups and keeping `any` large.
 - Invites/chat-again/block pairs are shard-local by construction (both
   parties arrive through the same shard key for invites: put the shard

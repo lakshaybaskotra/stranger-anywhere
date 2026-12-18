@@ -23,7 +23,8 @@
 //     self-declared picker); unknown stays "Country not shared" (XX).
 import { ICE_BANKS, iceBankFor, WYR, COUNTRY_REGION, CHAT_LANGS, UI_LANGS } from './content.js';
 
-const FALLBACK_MS = 15000;          // preference match -> anyone fallback
+// Matching is instant + random (Lakshay 2026-12-18): preferences only
+// break ties among people already waiting; they never delay a match.
 const CHAT_AGAIN_MS = 25000;
 const DISCONNECT_GRACE_MS = 4000;
 const GAME_PROPOSAL_MS = 30000;
@@ -284,8 +285,6 @@ export class Matchmaker {
     const t = now();
     let next = Infinity;
     const consider = ts => { if (ts && ts > t && ts < next) next = ts; };
-    if (this.state.queue.length >= 2)
-      for (const id of this.state.queue) { const c = this.client(id); if (c) consider(c.queueSince + FALLBACK_MS); }
     for (const room of Object.values(this.state.rooms)) {
       if (room.gameProposal) consider(room.gameProposal.expiresAt);
       if (room.mediaProposal) consider(room.mediaProposal.expiresAt);
@@ -413,15 +412,19 @@ export class Matchmaker {
       if (langOk && regionOk && score >= 4 && (!best || score > best.score)) { best = { a, b, score, shared, kind: 'preference' }; if (score >= 9) break scan; }
     }
     if (!best) {
-      outer:
+      // No preference pair waiting: match ANY waiting strangers right now,
+      // random pair among the eligible. No fallback wait — skip is the
+      // user's control if they don't like the match.
+      const pairs = [];
       for (let i = 0; i < qn; i++) for (let j = i + 1; j < qn; j++) {
         const a = this.client(queue[i]), b = this.client(queue[j]);
         if (!a || !b || !this.connected(a) || !this.connected(b) || this.blockedPair(a, b)) continue;
-        if (now() - a.queueSince >= FALLBACK_MS || now() - b.queueSince >= FALLBACK_MS) {
-          const { score, shared } = compatScore(a, b);
-          best = { a, b, score, shared, kind: 'anyone' };
-          break outer;
-        }
+        pairs.push([a, b]);
+      }
+      if (pairs.length) {
+        const [a, b] = pairs[randInt(pairs.length)];
+        const { score, shared } = compatScore(a, b);
+        best = { a, b, score, shared, kind: 'anyone' };
       }
     }
     if (!best) return false;
@@ -504,7 +507,7 @@ export class Matchmaker {
     if (c.state === 'chat') return;
     if (!this.state.queue.includes(c.id)) { this.state.queue.push(c.id); c.queueSince = now(); }
     c.state = 'queue';
-    this.send(c, 'queued', { position: this.state.queue.indexOf(c.id) + 1, online: this.onlineCount(), fallbackMs: FALLBACK_MS });
+    this.send(c, 'queued', { position: this.state.queue.indexOf(c.id) + 1, online: this.onlineCount(), fallbackMs: 0 });
     while (this.tryMatch()) { /* matched */ }
     this.broadcastStats();
   }
@@ -864,7 +867,7 @@ export class Matchmaker {
   replayState(c) {
     const room = this.state.rooms[c.roomId];
     if (c.state === 'queue')
-      this.send(c, 'queued', { position: this.state.queue.indexOf(c.id) + 1, online: this.onlineCount(), fallbackMs: FALLBACK_MS });
+      this.send(c, 'queued', { position: this.state.queue.indexOf(c.id) + 1, online: this.onlineCount(), fallbackMs: 0 });
     else if (c.state === 'invite_wait' && c.inviteCode)
       this.send(c, 'invite_created', { code: c.inviteCode, expiresMs: INVITE_TTL_MS });
     else if (c.state === 'ended' && room && room.ended)

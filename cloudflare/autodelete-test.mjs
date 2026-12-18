@@ -85,7 +85,7 @@ await pathTest('partner-left', async (a, b) => {
 {
   const html = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
   const canon = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  ok('chat_ended wipes before modal', html.includes('histEnd();clearChat();showEnded'));
+  ok('chat_ended wipes before modal/next', html.includes('histEnd();clearChat();if(skipping)') && html.includes('else showEnded'));
   ok('wipe revokes media blob urls + clears draft/icebreaker/handle',
     html.includes('mediaUrls.splice(0).forEach(u=>URL.revokeObjectURL(u))') &&
     html.includes("$('mInput').value=''") && html.includes("$('iceText').textContent=''") &&

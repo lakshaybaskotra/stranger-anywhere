@@ -92,7 +92,7 @@ class Client {
 
 (async () => {
   const server = spawn('node', ['server.js'], { cwd: __dirname,
-    env: { ...process.env, PORT: String(PORT), AJNABI_FALLBACK_MS: '1500',
+    env: { ...process.env, PORT: String(PORT),
       AJNABI_GAME_PROPOSAL_MS: '2500', AJNABI_GAME_COOLDOWN_MS: '1800',
       // rate limits themselves are covered by security-test.js; this suite
       // joins many clients, so lift the per-IP caps here.
@@ -261,7 +261,7 @@ class Client {
     await a.act('queue', {}); await b.act('queue', {}); await c.act('queue', {});
     const mc = await c.waitFor('matched');
     check('C matched with someone (A or B)', !!mc);
-    await sleep(2200); // past fallback window: blocked pair must still not match
+    await sleep(700); // instant matching: blocked pair must still not match
     const stats = await (await fetch(BASE + '/api/stats')).json();
     check('blocked pair not rematched (1 room, 1 still queued)', stats.rooms === 1 && stats.inQueue === 1, JSON.stringify(stats));
     check('online count counts all 3 clients', stats.online === 3, JSON.stringify(stats));
@@ -272,17 +272,15 @@ class Client {
     for (const x of [a, b, c]) await x.act('cancel_queue');
     await sleep(300);
 
-    console.log('— anyone-fallback after wait —');
+    console.log('— instant random anyone-match (no wait) —');
     const d = await new Client('D').join({ lang: 'English', vibe: 'Deep talk', tags: ['books'], country: 'US' });
     const e = await new Client('E').join({ lang: 'Hindi', vibe: 'Advice', tags: ['fitness'], country: 'IN' });
     const t0 = Date.now();
     await d.act('queue', {}); await e.act('queue', {});
-    await sleep(700);
-    check('incompatible pair NOT matched instantly', !d.seen('matched') && !e.seen('matched'));
     const [md, me] = await Promise.all([d.waitFor('matched', 8000), e.waitFor('matched', 8000)]);
-    check('incompatible pair matched via anyone-fallback', md.kind === 'anyone' && me.kind === 'anyone');
-    check('anyone-fallback tells both parties the other\'s country (IN/US)', md.partner.country === 'IN' && me.partner.country === 'US');
-    check('fallback respected the wait (~1.5s in test config)', Date.now() - t0 >= 1400, String(Date.now() - t0));
+    check('incompatible pair matched instantly at random (anyone)', md.kind === 'anyone' && me.kind === 'anyone');
+    check('anyone-match tells both parties the other\'s country (IN/US)', md.partner.country === 'IN' && me.partner.country === 'US');
+    check('no preference wait: matched in <1s', Date.now() - t0 < 1000, String(Date.now() - t0));
 
     console.log('— block ends chat —');
     await d.act('block');
@@ -372,26 +370,30 @@ class Client {
     const rA = await new Client('RA').join({ lang: 'English', vibe: 'Casual', tags: [], country: 'IN', region: 'same-region', uiLang: 'en' });
     const rB = await new Client('RB').join({ lang: 'English', vibe: 'Casual', tags: [], country: 'US', region: 'anywhere', uiLang: 'en' });
     const rC = await new Client('RC').join({ lang: 'English', vibe: 'Casual', tags: [], country: 'PK', region: 'anywhere', uiLang: 'en' });
+    const tR = Date.now();
     await rA.act('queue', {}); await rB.act('queue', {});
-    await sleep(450);
-    check('same-region seeker NOT preference-matched cross-region', !rA.seen('matched') && !rB.seen('matched'));
-    await rC.act('queue', {});
-    const [mra, mrc] = await Promise.all([rA.waitFor('matched'), rC.waitFor('matched')]);
-    check('same-region pair (IN-PK) matched as preference', mra.kind === 'preference' && mra.partner.country === 'PK' && mrc.partner.country === 'IN');
-    check('cross-region waiter still unmatched', !rB.seen('matched'));
-    await rA.act('skip'); await sleep(250); await rB.act('cancel_queue'); await sleep(250);
+    const [mra, mrb] = await Promise.all([rA.waitFor('matched'), rB.waitFor('matched')]);
+    check('region preference never delays: cross-region pair matched instantly as anyone',
+      mra.kind === 'anyone' && mrb.kind === 'anyone' && Date.now() - tR < 1000, mra.kind + ' ' + (Date.now() - tR) + 'ms');
+    await rA.act('skip'); await Promise.all([rA.waitFor('chat_ended'), rB.waitFor('chat_ended')]);
+    await rC.act('queue', {}); await rA.act('queue', {}); // skip -> next random
+    const [mra2, mrc] = await Promise.all([rA.waitFor('matched'), rC.waitFor('matched')]);
+    check('after skip, same-region pair (IN-PK) matched as preference', mra2.kind === 'preference' && mra2.partner.country === 'PK' && mrc.partner.country === 'IN');
+    await rA.act('skip'); await sleep(250); await rB.act('cancel_queue'); await rC.act('cancel_queue'); await sleep(250);
 
     console.log('— worldwide: different-country preference —');
     const dA = await new Client('DA').join({ lang: 'English', vibe: 'Casual', tags: [], country: 'IN', region: 'different-country', uiLang: 'en' });
     const dB = await new Client('DB').join({ lang: 'English', vibe: 'Casual', tags: [], country: 'IN', region: 'anywhere', uiLang: 'en' });
     const dC = await new Client('DC').join({ lang: 'English', vibe: 'Casual', tags: [], country: 'BR', region: 'anywhere', uiLang: 'pt' });
     await dA.act('queue', {}); await dB.act('queue', {});
-    await sleep(450);
-    check('different-country seeker NOT matched with same country', !dA.seen('matched') && !dB.seen('matched'));
-    await dC.act('queue', {});
     const mda = await dA.waitFor('matched');
-    check('different-country pair (IN-BR) matched as preference', mda.kind === 'preference' && mda.partner.country === 'BR', JSON.stringify(mda.partner));
-    await dA.act('skip'); await sleep(250); await dB.act('cancel_queue');
+    check('different-country preference never delays: same-country pair matched instantly as anyone',
+      mda.kind === 'anyone' && mda.partner.country === 'IN', JSON.stringify(mda.partner));
+    await dA.act('skip'); await Promise.all([dA.waitFor('chat_ended'), dB.waitFor('chat_ended')]);
+    await dC.act('queue', {}); await dA.act('queue', {}); // skip -> next random
+    const mda2 = await dA.waitFor('matched');
+    check('after skip, different-country pair (IN-BR) matched as preference', mda2.kind === 'preference' && mda2.partner.country === 'BR', JSON.stringify(mda2.partner));
+    await dA.act('skip'); await sleep(250); await dB.act('cancel_queue'); await dC.act('cancel_queue'); await sleep(250);
 
     console.log('— product principle: real humans only, no AI, no fake activity —');
     const page = require('fs').readFileSync(__dirname + '/public/index.html', 'utf8');
@@ -713,13 +715,11 @@ class Client {
     const qA = await new Client('QA').join({ lang: 'English', vibe: 'Deep talk', tags: ['books'], country: 'US' });
     const qB = await new Client('QB').join({ lang: 'Hindi', vibe: 'Advice', tags: ['fitness'], country: 'IN' });
     await qA.act('queue', {});
-    await sleep(1100);
-    await qA.act('queue', {}); // re-queue must not reset fallback clock
     const tQB = Date.now();
     await qB.act('queue', {});
     await qA.waitFor('matched', 6000);
-    check('re-queue preserves fallback clock (anyone-match not delayed)',
-      Date.now() - tQB < 1450, String(Date.now() - tQB) + 'ms'); // reset clock could not match before 1500ms fallback
+    check('incompatible pair matches instantly, no fallback clock',
+      Date.now() - tQB < 1000, String(Date.now() - tQB) + 'ms');
     await settle(qA, qB);
 
     const soloQ = await new Client('SQ').join(stdPrefs);

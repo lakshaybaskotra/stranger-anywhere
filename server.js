@@ -16,7 +16,8 @@ const PORT = process.env.PORT || 3000;
 // Production behind Cloudflare / a reverse proxy: set HOST=0.0.0.0 and let
 // the proxy terminate TLS; never expose this port directly to the internet.
 const HOST = process.env.HOST || '127.0.0.1';
-const FALLBACK_MS = Number(process.env.AJNABI_FALLBACK_MS || 15000); // pref -> anyone
+// Matching is instant + random: preferences only break ties among
+// people already waiting; they never delay a match.
 const CHAT_AGAIN_MS = 25000;
 const DISCONNECT_GRACE_MS = 4000;
 const GAME_PROPOSAL_MS = Number(process.env.AJNABI_GAME_PROPOSAL_MS || 30000); // accept window
@@ -337,19 +338,21 @@ function tryMatch() {
       if (langOk && regionOk && score >= 4 && (!best || score > best.score)) best = { a, b, score, shared, kind: 'preference' };
     }
   }
-  // Pass 2: fallback — anyone, once someone has waited long enough
+  // Pass 2: no preference pair waiting -> match ANY waiting strangers
+  // right now, random pair among the eligible. No fallback wait.
   if (!best) {
-    outer:
+    const pairs = [];
     for (let i = 0; i < qn; i++) {
       for (let j = i + 1; j < qn; j++) {
         const a = clients.get(queue[i]), b = clients.get(queue[j]);
         if (!a || !b || !a.res || !b.res || blockedPair(a, b)) continue;
-        if (now() - a.queueSince >= FALLBACK_MS || now() - b.queueSince >= FALLBACK_MS) {
-          const { score, shared } = compatScore(a, b);
-          best = { a, b, score, shared, kind: 'anyone' };
-          break outer;
-        }
+        pairs.push([a, b]);
       }
+    }
+    if (pairs.length) {
+      const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
+      const { score, shared } = compatScore(a, b);
+      best = { a, b, score, shared, kind: 'anyone' };
     }
   }
   if (!best) return false;
@@ -477,7 +480,7 @@ function joinQueue(client) {
   // fallback clock — that delayed the anyone-match indefinitely (fairness).
   if (!queue.includes(client.id)) { queue.push(client.id); client.queueSince = now(); }
   client.state = 'queue';
-  send(client, 'queued', { position: queue.indexOf(client.id) + 1, online: onlineCount(), fallbackMs: FALLBACK_MS });
+  send(client, 'queued', { position: queue.indexOf(client.id) + 1, online: onlineCount(), fallbackMs: 0 });
   while (tryMatch()) {}
   broadcastStats();
 }
@@ -1281,7 +1284,7 @@ const handler = async (req, res) => {
       {
         const room = rooms.get(client.roomId);
         if (client.state === 'queue')
-          send(client, 'queued', { position: queue.indexOf(client.id) + 1, online: onlineCount(), fallbackMs: FALLBACK_MS });
+          send(client, 'queued', { position: queue.indexOf(client.id) + 1, online: onlineCount(), fallbackMs: 0 });
         else if (client.state === 'invite_wait' && client.inviteCode)
           send(client, 'invite_created', { code: client.inviteCode, expiresMs: 30 * 60 * 1000 });
         else if (client.state === 'ended' && room && room.ended)
@@ -1360,5 +1363,5 @@ if (HOST === '127.0.0.1') {
   server6.on('error', () => {}); // no IPv6 on this box: IPv4 loopback still serves
 }
 
-server.listen(PORT, HOST, () => console.log(`Stranger Anywhere running at http://${HOST}:${PORT} (fallback match after ${FALLBACK_MS}ms)`));
+server.listen(PORT, HOST, () => console.log(`Stranger Anywhere running at http://${HOST}:${PORT} (instant random matching)`));
 if (server6) server6.listen(PORT, '::1');
