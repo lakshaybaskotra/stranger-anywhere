@@ -378,6 +378,43 @@ body[data-screen="chat"] .app{height:calc(100dvh - 196px);padding:14px 16px calc
 .send svg{width:22px;height:22px}
 .msg.them{content-visibility:visible}
 @media(max-width:560px){.topbar .homebtn{display:none}.topbar{gap:6px}.topbar .callbtn,.morebtn{width:38px;height:38px;min-height:38px;padding:8px}.pinfo b{font-size:15px}.pavatar{width:42px;height:42px}.pavatar .flag-img{width:42px;height:42px}.e2eelabel{font-size:11px;white-space:nowrap}.morebtn span{display:none}.morebtn{padding:10px;border-radius:50%;width:44px;height:44px;justify-content:center}.pavatar{width:46px;height:46px}.pavatar .flag-img{width:46px;height:46px}.msgs{padding-inline-start:42px}.msg.them .bavatar{inset-inline-start:-40px;width:31px;height:31px}.msg.them .bavatar .flag-img{width:31px;height:31px}}
+
+/* Mobile stuck-chat fix 2026-12-18: game panel pushed Skip/composer under
+   the fixed bottom nav and the page could not scroll (Lakshay screenshot).
+   Chat is now a true 100dvh flex column: header+Skip pinned, messages and
+   game panel shrink/scroll internally, composer always on screen, and the
+   bottom nav never covers chat. */
+body[data-screen="chat"]{height:100dvh;overflow:hidden}
+body[data-screen="chat"] main{padding-bottom:10px}
+body[data-screen="chat"] .bottomnav{display:none}
+body[data-screen="chat"] .app{height:calc(100dvh - 92px);min-height:0;overflow:hidden}
+.chat{min-height:0}
+.chat>*{flex:none}
+.chat>.msgs{flex:1 1 auto;min-height:48px;touch-action:pan-y}
+.chat>.games.on{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;max-height:42dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:12px}
+.chat>.attachsheet.on{flex:0 1 auto;min-height:0;max-height:36dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.chat>.gprompt.on{flex:0 1 auto;min-height:0;max-height:24dvh;overflow-y:auto}
+.chat>.vstage.on{flex:0 1 auto;min-height:0}
+.topbar{flex:none}
+.skip-top{border-radius:999px;padding:10px 14px;min-height:44px;font-size:14px}
+.ghead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:760;font-size:14px}
+.gclose{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:19px;line-height:1;color:var(--mut)}
+.games .gtabs{margin-bottom:10px}
+.games .gtab{min-height:42px;padding:8px 2px}
+.games .gq{font-size:16.5px;margin-bottom:10px}
+.games .choice{padding:11px 8px;min-height:48px}
+.games .gstatus{margin-top:9px}
+.ice{margin-top:10px;padding:10px 12px;flex:none}
+.ice p{font-size:14.5px}
+.composer{flex:none;position:relative;z-index:5;background:var(--panel)}
+@media(max-width:560px){
+ body[data-screen="chat"] .app{height:calc(100dvh - 80px);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+ .topbar .callbtn{display:none} /* voice/video stay in the + sheet; header room goes to Skip */
+ .skip-top{padding:9px 12px;font-size:13.5px}
+ .chat>.games.on{max-height:40dvh}
+ .vstage{max-height:30dvh}
+ .ice p{font-size:13.5px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
 </style>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
@@ -463,6 +500,7 @@ body[data-screen="chat"] .app{height:calc(100dvh - 196px);padding:14px 16px calc
 <button class="homebtn" id="homeBtn" type="button" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg><span>Home</span></button>
 <button class="callbtn" id="videoCallBtn" type="button" aria-label="Video call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3v10l-7-3"/></svg><span id="videoCallBtnLabel">Video call</span></button>
 <button class="callbtn" id="callBtn" type="button" aria-label="Voice call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="callBtnLabel">Voice call</span></button>
+<button class="skip skip-top" id="skipTopBtn" type="button" data-t="skip" aria-label="Skip to next stranger"></button>
 <button class="morebtn" id="moreBtn" type="button" aria-label="More options" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>More</span></button>
 </div>
 <div class="ice">
@@ -475,6 +513,7 @@ body[data-screen="chat"] .app{height:calc(100dvh - 196px);padding:14px 16px calc
 <div class="gprompt" id="pPrompt"></div>
 <div class="gprompt" id="cPrompt"></div>
 <div class="card games" id="gPanel">
+<div class="ghead"><span>Games</span><button class="gclose" id="gClose" type="button" aria-label="Close games">×</button></div>
 <div class="gtabs">
 <button class="gtab on" data-g="wyr"> Would You Rather</button>
 <button class="gtab" data-g="rps"> Rock Paper Scissors</button>
@@ -1154,9 +1193,9 @@ el.innerHTML=gProposal.role==='recipient'
 ?`<p>${esc(s[0].replace('{g}',name))}</p><button class="gplay" data-act="acceptGame">${esc(s[1])}</button><button data-act="declineGame">${esc(s[2])}</button>`
 :`<p>${esc(s[3].replace('{g}',name))}</p><button data-act="cancelGame">${esc(t('cancel'))}</button>`;
 el.classList.add('on')}
-window.acceptGame=async()=>{const r=await act('game_accept');if(!r.ok){gProposal=null;renderGPrompt()}};
-window.declineGame=async()=>{await act('game_decline');gProposal=null;renderGPrompt()};
-window.cancelGame=async()=>{await act('game_cancel');gProposal=null;renderGPrompt()};
+window.acceptGame=async()=>{const r=await act('game_accept');if(!r.ok){gProposal=null;renderGPrompt();renderGame()}};
+window.declineGame=async()=>{await act('game_decline');gProposal=null;renderGPrompt();renderGame()};
+window.cancelGame=async()=>{await act('game_cancel');gProposal=null;renderGPrompt();renderGame()};
 let typeTimer=null,lastType=0;
 $('mInput').addEventListener('input',()=>{const now=Date.now();
 if(now-lastType>800){lastType=now;act('typing',{on:true})}
@@ -1178,6 +1217,8 @@ if(e2ee&&e2ee.ready)sendEnc();else{addMsg('🔒 Securing chat… your message wi
 $('newIce').onclick=()=>act('icebreaker_new');
 let skipping=false;
 $('nextBtn').onclick=async()=>{skipping=true;await act('skip');startQueue()}; /* skip = instant next random stranger, no modal */
+$('skipTopBtn').onclick=()=>$('nextBtn').click();
+$('gClose').onclick=()=>$('gPanel').classList.remove('on');
 $('gBtn').onclick=()=>{closeSheet();$('gPanel').classList.toggle('on')};
 function confirmBox(title,text,yes){return new Promise(res=>{$('cfTitle').textContent=title;$('cfText').textContent=text;
 $('cfYes').textContent=yes;$('cfModal').classList.add('on');
@@ -1381,7 +1422,12 @@ const g=gState[curGame]||{};let h='';
 const score=g.score?`<div class="gstatus"><span class="gscore">You ${g.score.you} — ${g.score.them} Stranger</span> · draws ${g.score.draws}</div>`:'';
 if(!g.round||g.result){
 if(g.result)h+=`<div class="gq">${esc(g.result)}</div>`;
-h+=score+`<button class="btn cta" style="width:auto;padding:13px 26px;font-size:15.5px;margin-top:11px" data-act="startGame">${esc(g.result?gs()[8]:gs()[6]+' · '+GNAME[curGame])}</button><div class="gstatus">${esc(gs()[7])} ${GINFO[curGame]}</div>`;
+h+=score;
+if(gProposal&&gProposal.game===curGame){const s=gs(),name=GNAME[curGame];
+h+=gProposal.role==='recipient'
+?`<div class="gstatus" style="font-weight:700;color:var(--txt)">${esc(s[0].replace('{g}',name))}</div><div class="choices" style="margin-top:10px"><button class="choice picked" data-act="acceptGame">${esc(s[1])}</button><button class="choice" data-act="declineGame">${esc(s[2])}</button></div>`
+:`<div class="gstatus" style="font-weight:700;color:var(--txt)">${esc(s[3].replace('{g}',name))}</div><div class="choices" style="margin-top:10px"><button class="choice" data-act="cancelGame">${esc(t('cancel'))}</button></div>`}
+else h+=`<button class="btn cta" style="width:auto;padding:13px 26px;font-size:15.5px;margin-top:11px" data-act="startGame">${esc(g.result?gs()[8]:gs()[6]+' · '+GNAME[curGame])}</button><div class="gstatus">${esc(gs()[7])} ${GINFO[curGame]}</div>`;
 }else{
 if(curGame==='wyr'&&g.question)h+=`<div class="gq">Would you rather…</div><div class="choices">${g.question.map((q,i)=>`<button class="choice ${g.myPick===i?'picked':''}" ${g.myPick!==undefined?'disabled':''} data-pick="${i}">${esc(q)}</button>`).join('')}</div>`;
 else if(curGame==='rps')h+=`<div class="gq">Rock, paper, or scissors?</div><div class="choices">${[['rock','Rock'],['paper','Paper'],['scissors','Scissors']].map(([v,e])=>`<button class="choice ${g.myPick===v?'picked':''}" ${g.myPick!==undefined?'disabled':''} data-pick="${v}">${e}</button>`).join('')}</div>`;
@@ -1391,7 +1437,7 @@ h+=`<div class="gstatus">${g.status||''}</div>`+score;
 $('gbody').innerHTML=h;
 }
 window.startGame=async()=>{const r=await act('game_propose',{game:curGame});
-if(r.ok){if(!r.accepted){gProposal={game:curGame,role:'proposer'};renderGPrompt()}$('gPanel').classList.remove('on')}
+if(r.ok){if(!r.accepted){gProposal={game:curGame,role:'proposer'};renderGPrompt();renderGame()}} /* panel stays open across rounds; only × / Skip / chat end closes it */
 else if(r.error==='cooldown'||r.error==='too_many_proposals')addMsg(gs()[9],'sys');
 else if(r.error==='proposal_pending'&&gProposal&&gProposal.role==='recipient')addMsg(gs()[0].replace('{g}',GNAME[gProposal.game]),'sys')};
 window.pick=async c=>{const g=gState[curGame]=gState[curGame]||{};g.myPick=c;g.status='Locked in Waiting for the stranger…';renderGame();
@@ -1552,11 +1598,11 @@ typing:d=>{$('typing').classList.toggle('on',d.on);if(d.on)scrollMsgs(false)},
 notice:d=>addMsg(' '+d.text,'sys'),
 icebreaker:d=>{$('iceText').textContent=d.text;
 addMsg(d.byYou?' You asked for a new icebreaker.':' The stranger asked for a new icebreaker.','sys')},
-game_proposed:d=>{gProposal={game:d.game,role:'recipient'};renderGPrompt()},
-game_proposal_sent:d=>{gProposal={game:d.game,role:'proposer'};renderGPrompt()},
-game_declined:d=>{gProposal=null;renderGPrompt();addMsg(d.reason==='timeout'?gs()[5]:gs()[4],'sys')},
-game_proposal_expired:()=>{gProposal=null;renderGPrompt()},
-game_proposal_cancelled:()=>{gProposal=null;renderGPrompt();addMsg(gs()[10],'sys')},
+game_proposed:d=>{gProposal={game:d.game,role:'recipient'};curGame=d.game;document.querySelectorAll('.gtab').forEach(x=>x.classList.toggle('on',x.dataset.g===d.game));$('gPanel').classList.add('on');renderGPrompt();renderGame()},
+game_proposal_sent:d=>{gProposal={game:d.game,role:'proposer'};$('gPanel').classList.add('on');renderGPrompt();renderGame()},
+game_declined:d=>{gProposal=null;renderGPrompt();renderGame();addMsg(d.reason==='timeout'?gs()[5]:gs()[4],'sys')},
+game_proposal_expired:()=>{gProposal=null;renderGPrompt();renderGame()},
+game_proposal_cancelled:()=>{gProposal=null;renderGPrompt();renderGame();addMsg(gs()[10],'sys')},
 game_started:d=>{gProposal=null;renderGPrompt();gState[d.game]={...(gState[d.game]||{}),round:d.round,question:d.question,myPick:undefined,result:null,
 status:'Choose — the stranger cannot see your pick.'};
 curGame=d.game;document.querySelectorAll('.gtab').forEach(x=>x.classList.toggle('on',x.dataset.g===d.game));
