@@ -147,7 +147,9 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4vw,38px);lette
 .gprompt{display:none;align-items:center;gap:10px;margin-top:10px;padding:13px 15px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
 .gprompt.on{display:flex;animation:rise .18s var(--ease)}
 .gateline{color:var(--mut);font-size:13px;line-height:1.5;text-align:center;margin:10px 4px 0}
-#turnstileBox{display:flex;justify-content:center;margin-top:8px}
+#turnstileBox{display:flex;justify-content:center;margin-top:8px;min-height:65px}
+#tsStatus{text-align:center;font-size:13px;color:var(--mut);margin-top:6px}
+#startBtn:disabled,#invBtn:disabled{opacity:.45;cursor:not-allowed}
 .msg.photo{padding:6px;background:#fff}
 .msg.photo img,.msg.photo video{display:block;max-width:min(320px,70vw);max-height:380px;border-radius:12px}.msg.photo audio{max-width:min(300px,70vw)}
 .gprompt p{flex:1;margin:0;font-size:14.5px;font-weight:650;line-height:1.45}
@@ -289,13 +291,13 @@ html[lang="ur"] h1{line-height:1.5}
 <div class="card startcard">
 <div class="invite-banner" id="invBanner" data-t="inviteBanner"></div>
 <div class="notice" id="notice" tabindex="-1" hidden><p id="noticeText" role="alert"></p><button id="noticeClose" type="button">×</button></div>
-<button class="btn cta" id="startBtn" data-t="start"></button>
+<button class="btn cta" id="startBtn" data-t="start" disabled></button>
 <p class="gateline" data-t="gate"></p>
-<div id="turnstileBox"></div>
+<div id="turnstileBox"></div><p id="tsStatus" role="status">Loading human check…</p>
 <p class="fromline" id="fromLine"></p>
 <div class="quiet">
 <button id="prToggle" type="button" data-t="prefs"></button>
-<button id="invBtn" type="button" data-t="invite"></button>
+<button id="invBtn" type="button" data-t="invite" disabled></button>
 <button id="ppToggle" type="button" data-t="passport"></button>
 <button id="histToggle" type="button"></button>
 </div>
@@ -780,30 +782,38 @@ $('adAllow').onclick=()=>{localStorage.setItem('msa_ad_consent','1');load()};ret
 load()}
 
 /* ---------------- Turnstile (anti-bot) ----------------
-   Managed, interaction-only: humans usually see nothing. Token is fetched
-   fresh on Start and verified server-side before any queue slot exists. */
+   Loads FIRST on the landing page, always visible. Start stays disabled
+   until the check is solved — no queue/chat before that. (Before this,
+   the widget was rendered hidden behind the queue screen with
+   interaction-only appearance: anyone Cloudflare wanted to challenge
+   never saw the checkbox, the token never arrived, and the queue
+   spinner spun forever while online stayed at whoever joined first.) */
 const TURNSTILE_SITEKEY='0x4AAAAAAG1fSWBpamldK6O7';
-let tsWidget=null,tsResolve=null;
+let tsWidget=null,tsToken='',tsWaiters=[];
+function tsSetReady(tok){
+tsToken=tok||'';
+const ready=!!tsToken;
+$('startBtn').disabled=!ready;$('invBtn').disabled=!ready;
+$('tsStatus').textContent=ready?'Human check done — you can start.':'Complete the human check to start.';
+if(ready){const w=tsWaiters;tsWaiters=[];w.forEach(r=>r(tsToken))}}
 function tsRender(){
-if(tsWidget!==null||!window.turnstile)return;
+if(tsWidget!==null)return;
+if(!window.turnstile){setTimeout(tsRender,250);return}
 try{tsWidget=turnstile.render('#turnstileBox',{sitekey:TURNSTILE_SITEKEY,
-appearance:'interaction-only',execution:'execute',
-callback:tok=>{if(tsResolve){tsResolve(tok);tsResolve=null}},
-'error-callback':()=>{if(tsResolve){tsResolve('');tsResolve=null}},
-'expired-callback':()=>{try{turnstile.reset(tsWidget)}catch(e){}}})}catch(e){}}
-function getTurnstileToken(){return new Promise(res=>{
-let done=false;const fin=v=>{if(!done){done=true;res(v||'')}};
+appearance:'always',
+callback:tok=>tsSetReady(tok),
+'error-callback':()=>{tsSetReady('');$('tsStatus').textContent='Human check failed to load — retrying…';setTimeout(()=>{try{turnstile.reset(tsWidget)}catch(e){}},2000)},
+'expired-callback':()=>{tsSetReady('');try{turnstile.reset(tsWidget)}catch(e){}}})}catch(e){setTimeout(tsRender,1000)}}
+function tsConsume(){ /* tokens are single-use: clear + fetch the next one */
+tsToken='';$('startBtn').disabled=true;$('invBtn').disabled=true;
+$('tsStatus').textContent='Complete the human check to start again.';
+try{if(tsWidget!==null)turnstile.reset(tsWidget)}catch(e){}}
+function getTurnstileToken(){
+if(tsToken)return Promise.resolve(tsToken);
 tsRender();
-if(tsWidget===null||!window.turnstile){ /* script still loading: brief wait */
-let tries=0;const iv=setInterval(()=>{tsRender();
-if(tsWidget!==null){clearInterval(iv);exec()}
-else if(++tries>20){clearInterval(iv);fin('')}},250);
-function exec(){tsResolve=fin;try{turnstile.reset(tsWidget);turnstile.execute(tsWidget)}catch(e){fin('')}
-setTimeout(()=>fin(''),20000)}
-return}
-tsResolve=fin;
-try{turnstile.reset(tsWidget);turnstile.execute(tsWidget)}catch(e){fin('')}
-setTimeout(()=>fin(''),20000)})}
+return new Promise(res=>{tsWaiters.push(res);
+setTimeout(()=>{const i=tsWaiters.indexOf(res);if(i>=0){tsWaiters.splice(i,1);res(tsToken)}},60000)})}
+tsRender();
 /* ---------------- server ---------------- */
 async function api(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
 const act=(type,extra={})=>api('/api/action',{clientId,type,...extra});
@@ -1201,7 +1211,8 @@ $('logoHome').addEventListener('click',e=>window.goHome(e));
 window.addEventListener('pagehide',()=>{histEnd();clearChat()});
 window.addEventListener('pageshow',e=>{if(e.persisted){clearChat();hideEnded();show('home')}});
 applyI18n();initAds();
-fetch('/api/stats').then(r=>r.json()).then(d=>setOnline(d.online)).catch(()=>{});
+let tabId=sessionStorage.getItem('msa_tab');if(!tabId){tabId=crypto.randomUUID?crypto.randomUUID():'123e4567-e89b-42d3-a456-426614174000';sessionStorage.setItem('msa_tab',tabId)}
+const pollStats=()=>fetch('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:tabId})}).then(r=>r.json()).then(d=>{if(typeof d.online==='number')setOnline(d.online)}).catch(()=>{});pollStats();setInterval(pollStats,15000);
 </script>
 </body>
 </html>

@@ -147,7 +147,9 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4vw,38px);lette
 .gprompt{display:none;align-items:center;gap:10px;margin-top:10px;padding:13px 15px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
 .gprompt.on{display:flex;animation:rise .18s var(--ease)}
 .gateline{color:var(--mut);font-size:13px;line-height:1.5;text-align:center;margin:10px 4px 0}
-#turnstileBox{display:flex;justify-content:center;margin-top:8px}
+#turnstileBox{display:flex;justify-content:center;margin-top:8px;min-height:65px}
+#tsStatus{text-align:center;font-size:13px;color:var(--mut);margin-top:6px}
+#startBtn:disabled,#invBtn:disabled{opacity:.45;cursor:not-allowed}
 .msg.photo{padding:6px;background:#fff}
 .msg.photo img,.msg.photo video{display:block;max-width:min(320px,70vw);max-height:380px;border-radius:12px}.msg.photo audio{max-width:min(300px,70vw)}
 .gprompt p{flex:1;margin:0;font-size:14.5px;font-weight:650;line-height:1.45}
@@ -289,13 +291,13 @@ html[lang="ur"] h1{line-height:1.5}
 <div class="card startcard">
 <div class="invite-banner" id="invBanner" data-t="inviteBanner"></div>
 <div class="notice" id="notice" tabindex="-1" hidden><p id="noticeText" role="alert"></p><button id="noticeClose" type="button">×</button></div>
-<button class="btn cta" id="startBtn" data-t="start"></button>
+<button class="btn cta" id="startBtn" data-t="start" disabled></button>
 <p class="gateline" data-t="gate"></p>
-<div id="turnstileBox"></div>
+<div id="turnstileBox"></div><p id="tsStatus" role="status">Loading human check…</p>
 <p class="fromline" id="fromLine"></p>
 <div class="quiet">
 <button id="prToggle" type="button" data-t="prefs"></button>
-<button id="invBtn" type="button" data-t="invite"></button>
+<button id="invBtn" type="button" data-t="invite" disabled></button>
 <button id="ppToggle" type="button" data-t="passport"></button>
 <button id="histToggle" type="button"></button>
 </div>
@@ -780,30 +782,38 @@ $('adAllow').onclick=()=>{localStorage.setItem('msa_ad_consent','1');load()};ret
 load()}
 
 /* ---------------- Turnstile (anti-bot) ----------------
-   Managed, interaction-only: humans usually see nothing. Token is fetched
-   fresh on Start and verified server-side before any queue slot exists. */
+   Loads FIRST on the landing page, always visible. Start stays disabled
+   until the check is solved — no queue/chat before that. (Before this,
+   the widget was rendered hidden behind the queue screen with
+   interaction-only appearance: anyone Cloudflare wanted to challenge
+   never saw the checkbox, the token never arrived, and the queue
+   spinner spun forever while online stayed at whoever joined first.) */
 const TURNSTILE_SITEKEY='0x4AAAAAAG1fSWBpamldK6O7';
-let tsWidget=null,tsResolve=null;
+let tsWidget=null,tsToken='',tsWaiters=[];
+function tsSetReady(tok){
+tsToken=tok||'';
+const ready=!!tsToken;
+$('startBtn').disabled=!ready;$('invBtn').disabled=!ready;
+$('tsStatus').textContent=ready?'Human check done — you can start.':'Complete the human check to start.';
+if(ready){const w=tsWaiters;tsWaiters=[];w.forEach(r=>r(tsToken))}}
 function tsRender(){
-if(tsWidget!==null||!window.turnstile)return;
+if(tsWidget!==null)return;
+if(!window.turnstile){setTimeout(tsRender,250);return}
 try{tsWidget=turnstile.render('#turnstileBox',{sitekey:TURNSTILE_SITEKEY,
-appearance:'interaction-only',execution:'execute',
-callback:tok=>{if(tsResolve){tsResolve(tok);tsResolve=null}},
-'error-callback':()=>{if(tsResolve){tsResolve('');tsResolve=null}},
-'expired-callback':()=>{try{turnstile.reset(tsWidget)}catch(e){}}})}catch(e){}}
-function getTurnstileToken(){return new Promise(res=>{
-let done=false;const fin=v=>{if(!done){done=true;res(v||'')}};
+appearance:'always',
+callback:tok=>tsSetReady(tok),
+'error-callback':()=>{tsSetReady('');$('tsStatus').textContent='Human check failed to load — retrying…';setTimeout(()=>{try{turnstile.reset(tsWidget)}catch(e){}},2000)},
+'expired-callback':()=>{tsSetReady('');try{turnstile.reset(tsWidget)}catch(e){}}})}catch(e){setTimeout(tsRender,1000)}}
+function tsConsume(){ /* tokens are single-use: clear + fetch the next one */
+tsToken='';$('startBtn').disabled=true;$('invBtn').disabled=true;
+$('tsStatus').textContent='Complete the human check to start again.';
+try{if(tsWidget!==null)turnstile.reset(tsWidget)}catch(e){}}
+function getTurnstileToken(){
+if(tsToken)return Promise.resolve(tsToken);
 tsRender();
-if(tsWidget===null||!window.turnstile){ /* script still loading: brief wait */
-let tries=0;const iv=setInterval(()=>{tsRender();
-if(tsWidget!==null){clearInterval(iv);exec()}
-else if(++tries>20){clearInterval(iv);fin('')}},250);
-function exec(){tsResolve=fin;try{turnstile.reset(tsWidget);turnstile.execute(tsWidget)}catch(e){fin('')}
-setTimeout(()=>fin(''),20000)}
-return}
-tsResolve=fin;
-try{turnstile.reset(tsWidget);turnstile.execute(tsWidget)}catch(e){fin('')}
-setTimeout(()=>fin(''),20000)})}
+return new Promise(res=>{tsWaiters.push(res);
+setTimeout(()=>{const i=tsWaiters.indexOf(res);if(i>=0){tsWaiters.splice(i,1);res(tsToken)}},60000)})}
+tsRender();
 /* ---------------- server ---------------- */
 /* Cloudflare transport: one WebSocket to the Matchmaker Durable Object.
    Same events/handlers as the SSE version; actions resolve on server ack. */
@@ -813,14 +823,15 @@ function wsCall(obj){return new Promise(res=>{const id=++wsAckSeq;wsPending.set(
 wsSend({...obj,id});setTimeout(()=>{if(wsPending.delete(id))res({ok:false,error:'timeout'})},10000)})}
 const act=(type,extra={})=>wsCall({kind:'action',type,...extra});
 let esGen=0,reconnectTimer=null,reconnectDelay=1000,sessionReplaced=false;
-function addBusyNotice(){const el=document.getElementById('busyNote');if(el)return;const d=document.createElement('p');d.id='busyNote';d.className='note';d.textContent='It is very busy right now — we will keep trying to connect you. Hang tight.';const home=document.getElementById('s-home');if(home)home.appendChild(d)}
+function addBusyNotice(msg){let el=document.getElementById('busyNote');if(!el){el=document.createElement('p');el.id='busyNote';el.className='note';const home=document.getElementById('s-home');if(home)home.appendChild(el)}el.textContent=msg}
+let connectIntent=null; /* retry must remember WHY we connected (queue!) — losing it bounced users home forever */
 async function connect(intent){
-const gen=++esGen;sessionReplaced=false;
+const gen=++esGen;sessionReplaced=false;if(intent)connectIntent=intent;intent=connectIntent;
 if(es&&es.readyState===1&&clientId)return; /* already live */
 if(es)try{es.close()}catch(e){}
 const proto=location.protocol==='https:'?'wss:':'ws:';
 es=new WebSocket(proto+'//'+location.host+'/api/ws');
-const tokenP=getTurnstileToken(); /* Turnstile + WS handshake in parallel, not serial */
+const tokenP=clientId?Promise.resolve(tsToken):getTurnstileToken(); /* resume of a verified session needs no fresh captcha (server enforces); new sessions wait for the solved landing check */
 const opened=await new Promise(r=>{const t=setTimeout(()=>r(false),5000);
 es.onopen=()=>{clearTimeout(t);r(true)};es.onerror=()=>{clearTimeout(t);r(false)}});
 if(gen!==esGen)return;
@@ -836,16 +847,22 @@ clearInterval(wsPing);wsPing=setInterval(()=>{if(es&&es.readyState===1)es.send('
 const turnstileToken=await tokenP;
 const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),then:intent||null});
 if(gen!==esGen)return;
-if(!j.clientId){if(j.error==='turnstile_required'||j.error==='turnstile_failed'){show('home');addBusyNotice();reconnectDelay=60000}if(j.error==='server_full'||j.error==='too_many_sessions'){show('home');addBusyNotice();reconnectDelay=Math.min(Math.max(reconnectDelay,30000),60000)}scheduleReconnect(gen);return}
+if(!j.clientId){show('home');
+if(j.error==='turnstile_required'||j.error==='turnstile_failed'){addBusyNotice('Human check did not pass. Solve the check above, then tap Start.');tsConsume();return} /* no auto-retry loop: user solves the visible check first */
+else if(j.error==='rate_limited'){addBusyNotice('Too many tries from your network right now. Wait about a minute, then tap Start.');reconnectDelay=30000}
+else if(j.error==='server_full'||j.error==='too_many_sessions'){addBusyNotice('It is very busy right now — we will keep trying to connect you. Hang tight.');reconnectDelay=30000}
+else{addBusyNotice('Connection failed. We will keep trying — or tap Start to retry now.');reconnectDelay=Math.max(reconnectDelay,5000)}
+scheduleReconnect(gen);return}
+tsConsume(); /* single-use token spent; next Start needs a fresh solve */
 const prevId=clientId;clientId=j.clientId;sessionStorage.setItem('ajnabi_client',clientId);
 if(prevId&&prevId!==clientId&&!j.resumed){clearChat();hideEnded();show('home')} /* old session gone: reset; resumed=token rotated */
-reconnectDelay=1000;
+reconnectDelay=1000;connectIntent=null;
 }
 function scheduleReconnect(gen){clearTimeout(reconnectTimer);
-reconnectTimer=setTimeout(()=>{if(gen===esGen)connect().catch(()=>scheduleReconnect(gen))},reconnectDelay);
+reconnectTimer=setTimeout(()=>{if(gen===esGen)connect(connectIntent).catch(()=>scheduleReconnect(gen))},reconnectDelay+Math.random()*2000);
 reconnectDelay=Math.min(reconnectDelay*2,15000)}
 function queueScreen(note){show('queue');$('qPos').textContent=t('position')+' —'}
-async function startQueue(){hideNotice();queueScreen(t('queueNote'));if(es&&es.readyState===1&&clientId){await act('queue',{prefs:sendPrefs()})}else{await connect('queue')}}
+async function startQueue(){hideNotice();if(es&&es.readyState===1&&clientId){queueScreen(t('queueNote'));await act('queue',{prefs:sendPrefs()})}else if(!tsToken&&!clientId){show('home');addBusyNotice('Complete the human check first, then tap Start.')}else{queueScreen(t('queueNote'));await connect('queue')}}
 let inviteCode=new URLSearchParams(location.search).get('invite');
 if(inviteCode)history.replaceState(null,'',location.pathname); /* code is single-use; don't leave it in the address bar/history */
 if(inviteCode){$('invBanner').classList.add('on');$('invBtn').style.display='none'}
@@ -1220,7 +1237,8 @@ $('logoHome').addEventListener('click',e=>window.goHome(e));
 window.addEventListener('pagehide',()=>{histEnd();clearChat()});
 window.addEventListener('pageshow',e=>{if(e.persisted){clearChat();hideEnded();show('home')}});
 applyI18n();initAds();
-fetch('/api/stats').then(r=>r.json()).then(d=>setOnline(d.online)).catch(()=>{});
+let tabId=sessionStorage.getItem('msa_tab');if(!tabId){tabId=crypto.randomUUID?crypto.randomUUID():'123e4567-e89b-42d3-a456-426614174000';sessionStorage.setItem('msa_tab',tabId)}
+const pollStats=()=>fetch('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:tabId})}).then(r=>r.json()).then(d=>{if(typeof d.online==='number')setOnline(d.online)}).catch(()=>{});pollStats();setInterval(pollStats,15000);
 </script>
 </body>
 </html>

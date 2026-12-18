@@ -32,7 +32,7 @@ if(es&&es.readyState===1&&clientId)return; /* already live */
 if(es)try{es.close()}catch(e){}
 const proto=location.protocol==='https:'?'wss:':'ws:';
 es=new WebSocket(proto+'//'+location.host+'/api/ws');
-const tokenP=getTurnstileToken(); /* Turnstile + WS handshake in parallel, not serial */
+const tokenP=clientId?Promise.resolve(tsToken):getTurnstileToken(); /* resume of a verified session needs no fresh captcha (server enforces); new sessions wait for the solved landing check */
 const opened=await new Promise(r=>{const t=setTimeout(()=>r(false),5000);
 es.onopen=()=>{clearTimeout(t);r(true)};es.onerror=()=>{clearTimeout(t);r(false)}});
 if(gen!==esGen)return;
@@ -49,11 +49,12 @@ const turnstileToken=await tokenP;
 const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),then:intent||null});
 if(gen!==esGen)return;
 if(!j.clientId){show('home');
-if(j.error==='turnstile_required'||j.error==='turnstile_failed'){addBusyNotice('Human check did not pass. Tap Start and verify again — we will retry with a fresh check.');reconnectDelay=8000}
+if(j.error==='turnstile_required'||j.error==='turnstile_failed'){addBusyNotice('Human check did not pass. Solve the check above, then tap Start.');tsConsume();return} /* no auto-retry loop: user solves the visible check first */
 else if(j.error==='rate_limited'){addBusyNotice('Too many tries from your network right now. Wait about a minute, then tap Start.');reconnectDelay=30000}
 else if(j.error==='server_full'||j.error==='too_many_sessions'){addBusyNotice('It is very busy right now — we will keep trying to connect you. Hang tight.');reconnectDelay=30000}
 else{addBusyNotice('Connection failed. We will keep trying — or tap Start to retry now.');reconnectDelay=Math.max(reconnectDelay,5000)}
 scheduleReconnect(gen);return}
+tsConsume(); /* single-use token spent; next Start needs a fresh solve */
 const prevId=clientId;clientId=j.clientId;sessionStorage.setItem('ajnabi_client',clientId);
 if(prevId&&prevId!==clientId&&!j.resumed){clearChat();hideEnded();show('home')} /* old session gone: reset; resumed=token rotated */
 reconnectDelay=1000;connectIntent=null;
@@ -65,7 +66,7 @@ reconnectDelay=Math.min(reconnectDelay*2,15000)}`;
 let out = src.slice(0, start) + transport + src.slice(end + endMarker.length);
 /* join+queue in ONE round-trip (server queues right after join ack path) */
 out = out.replace("async function startQueue(){hideNotice();await connect();queueScreen(t('queueNote'));await act('queue',{prefs:sendPrefs()})}",
-"async function startQueue(){hideNotice();queueScreen(t('queueNote'));if(es&&es.readyState===1&&clientId){await act('queue',{prefs:sendPrefs()})}else{await connect('queue')}}");
+"async function startQueue(){hideNotice();if(es&&es.readyState===1&&clientId){queueScreen(t('queueNote'));await act('queue',{prefs:sendPrefs()})}else if(!tsToken&&!clientId){show('home');addBusyNotice('Complete the human check first, then tap Start.')}else{queueScreen(t('queueNote'));await connect('queue')}}");
 if (out.includes('EventSource') || out.includes('/api/action') || out.includes('/api/join')) {
   console.error('old transport references remain after patch');
   process.exit(1);

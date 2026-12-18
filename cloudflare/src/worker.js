@@ -178,6 +178,7 @@ export class Matchmaker {
     this.nextAlarmAt = 0;        // avoid redundant setAlarm storage writes
     this.ipSessions = new Map(); // ip -> live session count (abuse cap)
     this.ipConns = new Map();    // ip -> live socket count incl. unjoined
+    this.presence = new Map();   // landing tab id -> expiry (in-memory only, never persisted)
     this.maxClients = Number(env.MAX_CLIENTS) || MAX_CLIENTS_DEFAULT;
     this.maxPerIp = Number(env.MAX_PER_IP) || MAX_PER_IP_DEFAULT;
     // Auto ping/pong without waking the DO from hibernation.
@@ -243,7 +244,14 @@ export class Matchmaker {
   }
   client(id) { return typeof id === 'string' && UUID_RE.test(id) && Object.hasOwn(this.state.clients, id) ? this.state.clients[id] : null; }
   connected(c) { return !!(c && this.sockets.has(c.id)); }
-  onlineCount() { return this.sockets.size; }
+  onlineCount() {
+    // Real people on the site: joined sockets, plus landing tabs still
+    // solving the human check (heartbeat). A queued user is both, so
+    // take the max, never the sum — no inflated/fake count.
+    const t = now();
+    for (const [id, exp] of this.presence) if (exp <= t) this.presence.delete(id);
+    return Math.max(this.sockets.size, this.presence.size);
+  }
   partnerOf(c) {
     if (!c || !c.roomId) return null;
     const room = this.state.rooms[c.roomId];
@@ -888,6 +896,15 @@ export class Matchmaker {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/presence' && request.method === 'POST') {
+      if (this.rateLimited('stats', request.headers.get('x-msa-ip') || 'unknown'))
+        return Response.json({ error: 'rate_limited' }, { status: 429 });
+      let tab = '';
+      try { tab = String((await request.json()).tab || ''); } catch {}
+      if (!UUID_RE.test(tab)) return Response.json({ error: 'bad_tab' }, { status: 400 });
+      if (this.presence.size < 50000) this.presence.set(tab, now() + 45000);
+      return Response.json({ online: this.onlineCount(), inQueue: this.state.queue.length });
+    }
     if (url.pathname === '/api/stats') {
       if (this.rateLimited('stats', request.headers.get('x-msa-ip') || 'unknown'))
         return Response.json({ error: 'rate_limited' }, { status: 429 });
@@ -936,10 +953,17 @@ export class Matchmaker {
       // 18+ gate, strict booleans, server-enforced (same as Node version).
       if (msg.ageConfirmed !== true || msg.rulesAccepted !== true)
         return ack({ ok: false, error: 'age_and_rules_required' });
-      // Turnstile anti-bot: verified before a session/queue slot exists.
-      // Secret is a Worker secret (never in code). Local dev without the
-      // secret skips verification; production always has it set.
-      if (this.env.TURNSTILE_SECRET) {
+      // Turnstile anti-bot: verified before a NEW session/queue slot
+      // exists. Resuming an existing, unexpired, device-bound session
+      // (already captcha-verified when created, token rotates every
+      // join) does not re-challenge — otherwise a mid-chat reconnect
+      // would need a captcha the user cannot see. Secret is a Worker
+      // secret (never in code). Local dev without it skips verification.
+      const devHashEarly = typeof msg.deviceHash === 'string' && HEX64_RE.test(msg.deviceHash) ? msg.deviceHash : null;
+      const existingEarly = typeof msg.clientId === 'string' ? this.client(msg.clientId) : null;
+      const isResume = !!(existingEarly && !(existingEarly.tokenExpiresAt && existingEarly.tokenExpiresAt <= now())
+        && !(existingEarly.deviceHash && devHashEarly !== existingEarly.deviceHash));
+      if (this.env.TURNSTILE_SECRET && !isResume) {
         const token = typeof msg.turnstileToken === 'string' ? msg.turnstileToken : '';
         if (!token) return ack({ ok: false, error: 'turnstile_required' });
         let verified = false;
