@@ -44,6 +44,10 @@ const MEDIA_PROPOSAL_MS = 30000;
 const MEDIA_COOLDOWN_MS = 60000;
 const MEDIA_MAX_PROPOSALS = 5;
 const MEDIA_GRANT_MS = 120000;
+const CALL_PROPOSAL_MS = 30000;
+const CALL_COOLDOWN_MS = 60000;
+const CALL_MAX_PROPOSALS = 5;
+const QUEUE_SWEEP_MS = 5000;
 const MEDIA_MAX_BYTES = 10 * 1024 * 1024; // 10 MB hard cap, chunked relay
 const MEDIA_CHUNK_B64 = 400000; // ~300 KB per chunk
 const MEDIA_MIMES = new Set(['image/jpeg','image/png','image/webp','image/gif',
@@ -63,6 +67,19 @@ const BLOCKKEY_RE = /^[0-9a-f]{32}$/;
 async function sha256hex(str) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+const B64URL_RE = /^[A-Za-z0-9_-]{40,50}$/;
+// E2EE envelope: server sees only {iv, ct} base64. Keys are ECDH P-256
+// generated per chat on each device and never sent anywhere; only the
+// public half is relayed. Plaintext message bodies are rejected outright.
+function sanitizeEnc(enc, maxCtChars) {
+  if (!enc || typeof enc !== 'object' || Array.isArray(enc)) return null;
+  const iv = typeof enc.iv === 'string' ? enc.iv : '';
+  const ct = typeof enc.ct === 'string' ? enc.ct : '';
+  if (iv.length !== 16 || !B64_RE.test(iv)) return null; // 12-byte AES-GCM IV
+  if (ct.length < 24 || ct.length > maxCtChars || ct.length % 4 !== 0 || !B64_RE.test(ct)) return null;
+  return { iv, ct };
 }
 function timingSafeEq(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length || !a.length) return false;
@@ -176,6 +193,7 @@ export class Matchmaker {
     this.dirty = false;          // structural state changed since last flush
     this.saveDueAt = 0;
     this.nextAlarmAt = 0;        // avoid redundant setAlarm storage writes
+    this.lastAlarmScanAt = 0;
     this.ipSessions = new Map(); // ip -> live session count (abuse cap)
     this.ipConns = new Map();    // ip -> live socket count incl. unjoined
     this.presence = new Map();   // browser presence id -> expiry (in-memory only, never persisted)
@@ -284,7 +302,7 @@ export class Matchmaker {
     }
   }
   rateLimited(kind, ip) {
-    const conf = { join: [Number(this.env.JOIN_PER_MIN) || 600, 60000], joinDevice: [30, 60000], action: [300, 60000], inviteFail: [15, 600000], typing: [180, 60000], message: [420, 60000], stats: [120, 60000] }[kind];
+    const conf = { join: [Number(this.env.JOIN_PER_MIN) || 600, 60000], joinDevice: [30, 60000], action: [300, 60000], inviteFail: [15, 600000], typing: [180, 60000], message: [420, 60000], stats: [120, 60000], callSignal: [600, 60000] }[kind];
     const key = kind + ':' + ip, t = now();
     const arr = (this.rateBuckets.get(key) || []).filter(x => t - x < conf[1]);
     if (arr.length >= conf[0]) { this.rateBuckets.set(key, arr); return true; }
@@ -296,11 +314,16 @@ export class Matchmaker {
   // ---- alarm: all timers from the Node version become deadlines here
   async scheduleAlarm() {
     const t = now();
+    // Full deadline scan is O(clients+rooms+sockets); actions arrive in
+    // bursts, so coalesce scans to 2/s. Deadlines slip by <500ms at most.
+    if (t - this.lastAlarmScanAt < 500 && this.nextAlarmAt > t) return;
+    this.lastAlarmScanAt = t;
     let next = Infinity;
     const consider = ts => { if (ts && ts > t && ts < next) next = ts; };
     for (const room of Object.values(this.state.rooms)) {
       if (room.gameProposal) consider(room.gameProposal.expiresAt);
       if (room.mediaProposal) consider(room.mediaProposal.expiresAt);
+      if (room.callProposal) consider(room.callProposal.expiresAt);
       if (room.ended) consider(room.endedAt + CHAT_AGAIN_MS);
     }
     for (const inv of Object.values(this.state.invites)) consider(inv.expires);
@@ -312,6 +335,7 @@ export class Matchmaker {
       const att = ws.deserializeAttachment();
       if (att && !att.clientId && att.connectedAt) consider(att.connectedAt + 30000);
     }
+    if (this.state.queue.length >= 2) consider(t + QUEUE_SWEEP_MS); // watchdog: eligible waiters must never spinner forever
     if (this.statsPending) consider(t + STATS_MIN_MS);
     if (this.dirty) consider(Math.max(this.saveDueAt, t + 250));
     if (next !== Infinity && next !== this.nextAlarmAt) {
@@ -320,7 +344,7 @@ export class Matchmaker {
     }
   }
   async alarm() {
-    this.nextAlarmAt = 0;
+    this.nextAlarmAt = 0; this.lastAlarmScanAt = 0;
     const t = now();
     if (this.dirty && this.saveDueAt <= t) await this.flushSave();
     let mutated = false;
@@ -334,6 +358,14 @@ export class Matchmaker {
         this.send(this.client(pp.from), 'media_declined', { reason: 'timeout' });
         const from = this.client(pp.from);
         this.send(this.partnerOf(from), 'media_request_expired', {});
+      }
+      const cp = room.callProposal;
+      if (cp && !room.ended && cp.expiresAt <= t) {
+        mutated = true; room.callProposal = null;
+        room.callCooldownUntil = room.callCooldownUntil || {};
+        room.callCooldownUntil[cp.from] = t + CALL_COOLDOWN_MS;
+        this.send(this.client(cp.from), 'call_declined', { reason: 'timeout' });
+        this.send(this.partnerOf(this.client(cp.from)), 'call_request_expired', {});
       }
       const p = room.gameProposal;
       if (p && !room.ended && p.expiresAt <= t) {
@@ -369,7 +401,7 @@ export class Matchmaker {
         try { ws.close(4002, 'join_timeout'); } catch {}
       }
     }
-    while (this.tryMatch()) mutated = true;
+    if (this.matchWaiting()) mutated = true;
     this.broadcastStats();
     if (mutated) this.save();
     await this.scheduleAlarm();
@@ -406,12 +438,35 @@ export class Matchmaker {
       if (room.endedBy === oldId) room.endedBy = newId;
       if (room.gameProposal?.from === oldId) room.gameProposal.from = newId;
       if (room.mediaProposal?.from === oldId) room.mediaProposal.from = newId;
+      if (room.callProposal?.from === oldId) room.callProposal.from = newId;
+      if (room.callActive?.from === oldId) room.callActive.from = newId;
       if (room.mediaGrant?.for === oldId) room.mediaGrant.for = newId;
-      for (const k of ['mediaCooldownUntil','mediaProposalCount','gameCooldownUntil',
+      for (const k of ['mediaCooldownUntil','mediaProposalCount','callCooldownUntil','callProposalCount','gameCooldownUntil',
         'gameProposalCount','chatAgain','social','socialNotifiedAt']) rekey(room[k]);
       for (const g of Object.values(room.games || {})) { rekey(g.picks); rekey(g.score); }
     }
     this.sockets.delete(oldId); this.socketPresence.delete(oldId);
+  }
+  repairQueue() {
+    // Self-heal the queue on every sweep: drop duplicates/ghosts/ended,
+    // restore state for anyone listed. A missed match (partner briefly
+    // disconnected at join time, DO eviction, skip/leave races) must not
+    // strand eligible waiters on a spinner forever.
+    const seen = new Set(), q = [];
+    for (const id of this.state.queue) {
+      if (seen.has(id)) continue; seen.add(id);
+      const c = this.client(id);
+      if (!c || c.state === 'chat' || c.state === 'ended' || c.state === 'invite_wait') continue;
+      c.state = 'queue'; q.push(id);
+    }
+    const changed = q.length !== this.state.queue.length || q.some((id, i) => id !== this.state.queue[i]);
+    this.state.queue = q;
+    return changed;
+  }
+  matchWaiting() {
+    let any = this.repairQueue();
+    while (this.tryMatch()) any = true;
+    return any;
   }
   tryMatch() {
     const { queue } = this.state;
@@ -428,16 +483,21 @@ export class Matchmaker {
       // No preference pair waiting: match ANY waiting strangers right now,
       // random pair among the eligible. No fallback wait — skip is the
       // user's control if they don't like the match.
-      const pairs = [];
-      for (let i = 0; i < qn; i++) for (let j = i + 1; j < qn; j++) {
-        const a = this.client(queue[i]), b = this.client(queue[j]);
-        if (!a || !b || !this.connected(a) || !this.connected(b) || this.blockedPair(a, b)) continue;
-        pairs.push([a, b]);
-      }
-      if (pairs.length) {
-        const [a, b] = pairs[randInt(pairs.length)];
-        const { score, shared } = compatScore(a, b);
-        best = { a, b, score, shared, kind: 'anyone' };
+      // Random-start scan for the first eligible pair: no O(n^2) pairs
+      // array allocation on every join (match latency under load).
+      const start = qn > 1 ? randInt(qn) : 0;
+      outer:
+      for (let ii = 0; ii < qn; ii++) {
+        const i = (start + ii) % qn;
+        for (let jj = 1; jj < qn; jj++) {
+          const j = (i + jj) % qn;
+          if (j === i) continue;
+          const a = this.client(queue[i]), b = this.client(queue[j]);
+          if (!a || !b || !this.connected(a) || !this.connected(b) || this.blockedPair(a, b)) continue;
+          const { score, shared } = compatScore(a, b);
+          best = { a, b, score, shared, kind: 'anyone' };
+          break outer;
+        }
       }
     }
     if (!best) return false;
@@ -467,6 +527,7 @@ export class Matchmaker {
       },
       gameProposal: null, activeGame: null,
       mediaProposal: null, mediaGrant: null, mediaCooldownUntil: {}, mediaProposalCount: {},
+      callProposal: null, callActive: null, callCooldownUntil: {}, callProposalCount: {},
       gameCooldownUntil: {}, gameProposalCount: {},
       chatAgain: {}, social: {}, socialRevealed: false, socialNotifiedAt: {},
       msgCount: 0, gamesFinished: 0,
@@ -489,12 +550,14 @@ export class Matchmaker {
     room.ended = true; room.endReason = reason; room.endedAt = now(); room.endedBy = byId;
     room.chatAgain = {}; room.social = {}; room.gameProposal = null; room.activeGame = null;
     room.mediaProposal = null; room.mediaGrant = null;
+    room.callProposal = null; room.callActive = null;
     for (const id of [room.a, room.b]) {
       const c = this.client(id);
       if (!c) continue;
       c.state = 'ended';
       this.send(c, 'chat_ended', { reason, byYou: id === byId, chatAgainMs: CHAT_AGAIN_MS });
     }
+    this.matchWaiting(); // waiting strangers pair up even while others chat/skip
     this.broadcastStats();
   }
   leaveRoom(c, reason) {
@@ -515,13 +578,14 @@ export class Matchmaker {
     if (c.roomId) this.leaveRoom(c, 'left');
     delete this.state.clients[c.id];
     this.sockets.delete(c.id); this.socketPresence.delete(c.id);
+    this.matchWaiting();
   }
   joinQueue(c) {
     if (c.state === 'chat') return;
     if (!this.state.queue.includes(c.id)) { this.state.queue.push(c.id); c.queueSince = now(); }
     c.state = 'queue';
     this.send(c, 'queued', { position: this.state.queue.indexOf(c.id) + 1, online: this.onlineCount(), fallbackMs: 0 });
-    while (this.tryMatch()) { /* matched */ }
+    this.matchWaiting();
     this.broadcastStats();
   }
 
@@ -673,10 +737,9 @@ export class Matchmaker {
         data.length < 4 || data.length > MEDIA_CHUNK_B64 || data.length % 4 !== 0 ||
         !/^[A-Za-z0-9+/]+={0,2}$/.test(data))
       return { ok: false, error: 'bad_media' };
-    if (seq === 0 && !mediaMagicOk(grant.meta.mime, data)) {
-      room.mediaGrant = null;
-      return { ok: false, error: 'bad_media' };
-    }
+    // Chunks are AES-GCM ciphertext (E2EE): server cannot magic-check them.
+    // Receiver magic-checks the decrypted bytes against the consented type
+    // before display, so consent for a photo still cannot deliver an exe.
     const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0;
     grant.sentBytes += data.length * 3 / 4 - padding;
     // Consent was for the declared size: never deliver more than was agreed.
@@ -692,6 +755,80 @@ export class Matchmaker {
     this.send(partner, 'media_chunk', { seq, total, data, meta: seq === 0 ? grant.meta : undefined, done });
     if (done) { room.mediaGrant = null; room.msgCount++; } // one consent = one media
     return { ok: true, done };
+  }
+
+  // ---- voice call: consent both sides, WebRTC peer-to-peer.
+  // Server relays only the request + SDP/ICE signaling, stores none of it,
+  // never sees/records audio. STUN-only (free): some strict NATs will fail
+  // without a TURN relay — client says so honestly on failure.
+  callRequest(c) {
+    const room = this.state.rooms[c.roomId], partner = this.partnerOf(c);
+    if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
+    room.callCooldownUntil = room.callCooldownUntil || {};
+    room.callProposalCount = room.callProposalCount || {};
+    if (room.callActive) return { ok: false, error: 'already_in_call' };
+    if (room.callProposal) return { ok: false, error: 'proposal_pending' };
+    const until = room.callCooldownUntil[c.id] || 0;
+    if (now() < until) return { ok: false, error: 'cooldown', retryAfterMs: until - now() };
+    const count = room.callProposalCount[c.id] || 0;
+    if (count >= CALL_MAX_PROPOSALS) return { ok: false, error: 'too_many_proposals' };
+    room.callProposalCount[c.id] = count + 1;
+    room.callProposal = { from: c.id, expiresAt: now() + CALL_PROPOSAL_MS };
+    this.send(c, 'call_request_sent', { expiresMs: CALL_PROPOSAL_MS });
+    this.send(partner, 'call_requested', { expiresMs: CALL_PROPOSAL_MS });
+    return { ok: true };
+  }
+  callAccept(c) {
+    const room = this.state.rooms[c.roomId], pending = room && room.callProposal;
+    if (!room || room.ended || !pending || pending.from === c.id) return { ok: false, error: 'no_proposal' };
+    room.callProposal = null;
+    room.callActive = { from: pending.from, startedAt: now() };
+    this.send(this.client(pending.from), 'call_accepted', {}); // requester makes the offer
+    return { ok: true };
+  }
+  callDecline(c) {
+    const room = this.state.rooms[c.roomId], pending = room && room.callProposal;
+    if (!room || room.ended || !pending || pending.from === c.id) return { ok: false, error: 'no_proposal' };
+    room.callProposal = null;
+    room.callCooldownUntil = room.callCooldownUntil || {};
+    room.callCooldownUntil[pending.from] = now() + CALL_COOLDOWN_MS;
+    this.send(this.client(pending.from), 'call_declined', { reason: 'declined' });
+    return { ok: true };
+  }
+  callCancel(c) {
+    const room = this.state.rooms[c.roomId], pending = room && room.callProposal;
+    if (!room || room.ended || !pending || pending.from !== c.id) return { ok: false, error: 'no_proposal' };
+    room.callProposal = null;
+    this.send(this.partnerOf(c), 'call_request_cancelled', {});
+    return { ok: true };
+  }
+  callEnd(c) {
+    const room = this.state.rooms[c.roomId], partner = this.partnerOf(c);
+    if (!room || room.ended) return { ok: false, error: 'no_chat' };
+    if (room.callProposal && room.callProposal.from === c.id) return this.callCancel(c);
+    if (!room.callActive) return { ok: false, error: 'no_call' };
+    room.callActive = null;
+    if (partner) this.send(partner, 'call_ended', {});
+    return { ok: true };
+  }
+  callSignal(c, body) {
+    const room = this.state.rooms[c.roomId], partner = this.partnerOf(c);
+    if (!room || room.ended || !partner || !room.callActive)
+      return { ok: false, error: 'consent_required' };
+    const kind = body.signalKind;
+    if (!['offer', 'answer', 'ice'].includes(kind)) return { ok: false, error: 'bad_signal' };
+    // SDP/ICE travel inside the chat E2EE envelope: server relays ciphertext.
+    const enc = sanitizeEnc(body.enc, 60000);
+    if (!enc) return { ok: false, error: 'e2ee_required' };
+    this.send(partner, 'call_signal', { signalKind: kind, enc });
+    return { ok: true };
+  }
+  clearCallFor(c, notifyPartner) {
+    const room = this.state.rooms[c.roomId];
+    if (!room || room.ended) return;
+    const had = !!(room.callProposal || room.callActive);
+    room.callProposal = null; room.callActive = null;
+    if (had && notifyPartner) this.send(this.partnerOf(c), 'call_ended', {});
   }
 
   // ---- actions (same surface as server.js handleAction)
@@ -716,13 +853,15 @@ export class Matchmaker {
         const i = this.state.queue.indexOf(c.id);
         if (i >= 0) this.state.queue.splice(i, 1);
         if (c.state === 'queue') c.state = 'idle';
-        this.broadcastStats();
+        this.matchWaiting(); this.broadcastStats();
         return { ok: true };
       }
       case 'message': {
         if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
-        const raw = safeSlice(String(body.text || '').slice(0, MSG_MAX_CHARS + 64), MSG_MAX_CHARS);
-        if (!raw.trim()) return { ok: false, error: 'empty' };
+        // E2EE only: plaintext is refused, never relayed or stored.
+        if (typeof body.text === 'string' && body.text) return { ok: false, error: 'e2ee_required' };
+        const enc = sanitizeEnc(body.enc, 40000);
+        if (!enc) return { ok: false, error: 'e2ee_required' };
         const t = now();
         c.msgTimes = (c.msgTimes || []).filter(x => t - x < MSG_RATE_WINDOW_MS);
         if (c.msgTimes.length >= MSG_RATE_MAX) {
@@ -731,13 +870,17 @@ export class Matchmaker {
         }
         c.msgTimes.push(t);
         room.msgCount++;
-        // Delivered exactly as written — no filter, no redaction, never stored.
-        if (!c.contactHintShown && CONTACT_RE.test(raw)) {
-          c.contactHintShown = true;
-          this.send(c, 'notice', { code: 'safety', text: 'Heads up: you are sharing contact details. That is your choice — just know the other person keeps their own copy of this chat.' });
-        }
-        this.send(partner, 'message', { text: raw, at: t });
-        return { ok: true, delivered: raw };
+        this.send(partner, 'message', { enc, at: t }); // ciphertext only
+        return { ok: true, delivered: true };
+      }
+      case 'e2ee_key': {
+        if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
+        const pub = body.pub;
+        if (!pub || typeof pub !== 'object' || pub.kty !== 'EC' || pub.crv !== 'P-256' ||
+            !B64URL_RE.test(String(pub.x || '')) || !B64URL_RE.test(String(pub.y || '')))
+          return { ok: false, error: 'bad_key' };
+        this.send(partner, 'e2ee_key', { pub: { kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y } });
+        return { ok: true };
       }
       case 'typing': {
         const t = now();
@@ -766,13 +909,19 @@ export class Matchmaker {
       case 'media_decline': return this.mediaDecline(c);
       case 'media_cancel': return this.mediaCancel(c);
       case 'media_chunk': return this.mediaChunk(c, body);
+      case 'call_request': return this.callRequest(c);
+      case 'call_accept': return this.callAccept(c);
+      case 'call_decline': return this.callDecline(c);
+      case 'call_cancel': return this.callCancel(c);
+      case 'call_end': return this.callEnd(c);
+      case 'call_signal': return this.callSignal(c, body);
       case 'game_pick': return this.gamePick(c, body.game, body.choice);
       case 'skip': {
         if (room && !room.ended) this.endRoom(room, 'skipped', c.id);
         else if (c.state === 'queue') {
           const i = this.state.queue.indexOf(c.id);
           if (i >= 0) this.state.queue.splice(i, 1);
-          c.state = 'idle'; this.broadcastStats();
+          c.state = 'idle'; this.matchWaiting(); this.broadcastStats();
         } else if (c.state === 'invite_wait') {
           if (c.inviteCode) delete this.state.invites[c.inviteCode];
           c.inviteCode = null; c.state = 'idle';
@@ -893,6 +1042,9 @@ export class Matchmaker {
       if (room.mediaProposal)
         this.send(c, room.mediaProposal.from === c.id ? 'media_request_sent' : 'media_requested',
           { expiresMs: MEDIA_PROPOSAL_MS });
+      if (room.callProposal)
+        this.send(c, room.callProposal.from === c.id ? 'call_request_sent' : 'call_requested',
+          { expiresMs: CALL_PROPOSAL_MS });
       const partner = this.partnerOf(c);
       if (partner && room.social[partner.id] && !room.socialRevealed)
         this.send(c, 'social_requested', { platform: room.social[partner.id].platform });
@@ -992,7 +1144,7 @@ export class Matchmaker {
         const existing = this.client(att.clientId);
         existing.lastSeen = now();
         ack({ ok: true, clientId: existing.id, online: this.onlineCount() });
-        if (msg.then === 'queue' && existing.state !== 'chat') this.joinQueue(existing);
+        if (msg.then === 'queue' && existing.state !== 'chat') this.joinQueue(existing); else this.matchWaiting();
         this.save(); await this.scheduleAlarm();
         return;
       }
@@ -1058,6 +1210,7 @@ export class Matchmaker {
       if (msg.then === 'queue' && c.state !== 'chat') this.joinQueue(c); // one round-trip Start
       this.send(c, 'hello', { online: this.onlineCount() });
       this.replayState(c);
+      this.matchWaiting(); // reconnected waiter pairs immediately, no spinner-forever
       this.broadcastStats();
       this.save();
       await this.scheduleAlarm();
@@ -1069,7 +1222,8 @@ export class Matchmaker {
     if (msg.kind !== 'action') return ack({ ok: false, error: 'unknown_kind' });
     if (msg.type === 'typing' && this.rateLimited('typing', c.id)) return ack({ ok: false, error: 'rate_limited' });
     if (msg.type === 'message' && this.rateLimited('message', c.id)) return ack({ ok: false, error: 'rate_limited' });
-    if (msg.type !== 'message' && msg.type !== 'typing' && this.rateLimited('action', c.id)) return ack({ ok: false, error: 'rate_limited' });
+    if (msg.type === 'call_signal' && this.rateLimited('callSignal', c.id)) return ack({ ok: false, error: 'rate_limited' });
+    if (msg.type !== 'message' && msg.type !== 'typing' && msg.type !== 'call_signal' && this.rateLimited('action', c.id)) return ack({ ok: false, error: 'rate_limited' });
     if (msg.type === 'join_invite') {
       const code = String(msg.code || '').slice(0, 32).toUpperCase().trim();
       const probe = INVITE_CODE_RE.test(code) && Object.hasOwn(this.state.invites, code);
@@ -1079,7 +1233,7 @@ export class Matchmaker {
     ack(result);
     // Message/typing are ephemeral: relayed live, never persisted, and they
     // must not trigger storage writes or alarm rescans at scale.
-    if (msg.type !== 'typing' && msg.type !== 'message' && msg.type !== 'media_chunk') { this.save(); await this.scheduleAlarm(); }
+    if (msg.type !== 'typing' && msg.type !== 'message' && msg.type !== 'media_chunk' && msg.type !== 'call_signal') { this.save(); await this.scheduleAlarm(); }
   }
 
   async webSocketClose(ws) {
@@ -1100,6 +1254,8 @@ export class Matchmaker {
     }
     c.lastSeen = now();
     c.disconnectedAt = now(); // grace window; alarm drops the session after it
+    this.clearCallFor(c, true);
+    this.matchWaiting();
     this.broadcastStats();
     this.save();
     await this.scheduleAlarm();
@@ -1113,7 +1269,7 @@ function pageCsp(nonce) {
   return ["default-src 'self'", `script-src 'nonce-${nonce}' https://challenges.cloudflare.com`,
     `style-src 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
-    "connect-src 'self' https://challenges.cloudflare.com",
+    "connect-src 'self' https://challenges.cloudflare.com stun: turn: turns:", "media-src 'self' blob:",
     "frame-src https://challenges.cloudflare.com",
     "object-src 'none'", "base-uri 'none'", "form-action 'self'",
     "frame-ancestors 'none'"].join('; ');
@@ -1126,7 +1282,7 @@ function securityHeaders(csp, extra) {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',

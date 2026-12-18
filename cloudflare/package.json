@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node autodelete-test.mjs && node pentest-test.mjs && node canary-test.mjs && node test.mjs",
+    "test": "node autodelete-test.mjs && node pentest-test.mjs && node canary-test.mjs && node test.mjs && node queue-call-e2ee-test.mjs && node presence-test.mjs",
     "loadtest": "node loadtest.mjs"
   },
   "devDependencies": {

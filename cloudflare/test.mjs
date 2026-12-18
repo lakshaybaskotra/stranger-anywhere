@@ -68,6 +68,26 @@ class Client {
       setTimeout(() => rej(new Error('timeout waiting ' + type)), ms);
     });
   }
+  async e2eeStart() {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+    this.priv = kp.privateKey;
+    const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+    await this.act('e2ee_key', { pub: { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y } });
+    const partner = await this.waitEvent('e2ee_key');
+    const pub = await crypto.subtle.importKey('jwk', partner.pub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    this.key = await crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, this.priv,
+      { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async encJSON(obj) { const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key,
+      new TextEncoder().encode(JSON.stringify(obj)));
+    return { iv: Buffer.from(iv).toString('base64'), ct: Buffer.from(ct).toString('base64') }; }
+  async decJSON(enc) { const pt = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: Buffer.from(enc.iv, 'base64') }, this.key, Buffer.from(enc.ct, 'base64'));
+    return JSON.parse(new TextDecoder().decode(pt)); }
+  async encBytes(buf) { const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = Buffer.from(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, buf));
+    return Buffer.concat([Buffer.from(iv), ct]); }
   clear() { this.events = []; }
   close() { try { this.ws.close(); } catch {} }
 }
@@ -121,13 +141,17 @@ try {
   ok('A sees partner country JP (flag image source)', matchA.partner.country === 'JP', JSON.stringify(matchA.partner));
   ok('B sees partner country IN', matchB.partner.country === 'IN');
   ok('icebreaker both sides', !!matchA.icebreaker && !!matchB.icebreaker);
+  await Promise.all([a.e2eeStart(), b.e2eeStart()]);
 
   // free speech verbatim
   b.clear();
   const profane = 'damn, ye queue to bahut fast thi — gaali bhi chalegi?';
-  const sent = await a.act('message', { text: profane });
+  const plainTry = await a.act('message', { text: profane });
+  ok('plaintext rejected (E2EE only)', plainTry.ok === false && plainTry.error === 'e2ee_required');
+  const sent = await a.act('message', { enc: await a.encJSON({ text: profane, quote: null }) });
   const got = await b.waitEvent('message');
-  ok('message verbatim, no censor', sent.ok && got.text === profane);
+  ok('message verbatim after decrypt, ciphertext on wire', sent.ok && !JSON.stringify(got).includes('gaali') &&
+    (await b.decJSON(got.enc)).text === profane);
 
   // typing
   b.clear(); await a.act('typing', { on: true });
@@ -147,7 +171,8 @@ try {
   ok('game result revealed', result.same === true);
 
   // media: consent per send (photo/video/audio/file), chunked relay
-  const jpegMeta = { mime: 'image/jpeg', name: 'pic.jpg', size: 400 };
+  const jpegCipher = await a.encBytes(Buffer.alloc(400, 7));
+  const jpegMeta = { mime: 'image/jpeg', name: 'pic.jpg', size: jpegCipher.length };
   const jpegBuf = Buffer.alloc(400, 7); jpegBuf[0] = 0xff; jpegBuf[1] = 0xd8; jpegBuf[2] = 0xff;
   const chunk = jpegBuf.toString('base64');
   const mp4Buf = Buffer.alloc(400, 7); mp4Buf.write('ftyp', 4);
@@ -165,18 +190,19 @@ try {
   a.clear(); b.clear();
   await a.act('media_request', jpegMeta);
   const req = await b.waitEvent('media_requested');
-  ok('B gets media request with type+size', req.meta.kind === 'image' && req.meta.size === 400);
+  ok('B gets media request with type+size', req.meta.kind === 'image' && req.meta.size === jpegCipher.length);
   await b.act('media_decline');
   const declined = await a.waitEvent('media_declined');
   ok('decline reaches A, chat continues', declined.reason === 'declined');
   const cool = await a.act('media_request', jpegMeta);
   ok('cooldown after decline', cool.ok === false && cool.error === 'cooldown');
   b.clear();
-  await a.act('message', { text: 'chat still works' });
-  ok('normal chat after decline', (await b.waitEvent('message')).text === 'chat still works');
+  await a.act('message', { enc: await a.encJSON({ text: 'chat still works', quote: null }) });
+  ok('normal chat after decline', (await b.decJSON((await b.waitEvent('message')).enc)).text === 'chat still works');
   // B sends a video in 2 chunks after A accepts; second send needs fresh consent
   a.clear(); b.clear();
-  await b.act('media_request', { mime: 'video/mp4', name: 'clip.mp4', size: 800 });
+  const mp4Cipher = await b.encBytes(Buffer.concat([mp4Buf, mp4Buf]));
+  await b.act('media_request', { mime: 'video/mp4', name: 'clip.mp4', size: mp4Cipher.length });
   const vreq = await a.waitEvent('media_requested');
   ok('video request kind', vreq.meta.kind === 'video');
   await a.act('media_accept');
@@ -184,9 +210,10 @@ try {
   const badChunk = await b.act('media_chunk', { seq: 5, total: 2, data: chunk });
   ok('out-of-order chunk rejected', badChunk.ok === false && badChunk.error === 'bad_media');
   a.clear();
-  await b.act('media_chunk', { seq: 0, total: 2, data: mp4Chunk });
+  const half = Math.ceil(mp4Cipher.length / 2);
+  await b.act('media_chunk', { seq: 0, total: 2, data: mp4Cipher.subarray(0, half).toString('base64') });
   const c0 = await a.waitEvent('media_chunk');
-  const sent2 = await b.act('media_chunk', { seq: 1, total: 2, data: mp4Chunk });
+  const sent2 = await b.act('media_chunk', { seq: 1, total: 2, data: mp4Cipher.subarray(half).toString('base64') });
   ok('video chunks relayed', c0.seq === 0 && c0.meta.mime === 'video/mp4' && sent2.ok && sent2.done === true);
   const second = await b.act('media_chunk', { seq: 0, total: 1, data: chunk });
   ok('second media needs fresh consent', second.ok === false && second.error === 'consent_required');

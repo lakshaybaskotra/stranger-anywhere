@@ -32,7 +32,7 @@ if(es&&es.readyState===1&&clientId)return; /* already live */
 if(es)try{es.close()}catch(e){}
 const proto=location.protocol==='https:'?'wss:':'ws:';
 es=new WebSocket(proto+'//'+location.host+'/api/ws');
-const tokenP=clientId?Promise.resolve(tsToken):getTurnstileToken(); /* resume of a verified session needs no fresh captcha (server enforces); new sessions wait for the solved landing check */
+const tokenP=clientId?Promise.resolve(tsToken):getTurnstileToken();const devP=deviceHash();const blockedP=blockedKeys(); /* resume of a verified session needs no fresh captcha (server enforces); new sessions wait for the solved landing check */
 const opened=await new Promise(r=>{const t=setTimeout(()=>r(false),5000);
 es.onopen=()=>{clearTimeout(t);r(true)};es.onerror=()=>{clearTimeout(t);r(false)}});
 if(gen!==esGen)return;
@@ -46,7 +46,7 @@ es.onclose=()=>{clearInterval(wsPing);for(const res of wsPending.values())res({o
 if(gen!==esGen||sessionReplaced)return;scheduleReconnect(gen)};
 clearInterval(wsPing);wsPing=setInterval(()=>{if(es&&es.readyState===1)es.send('ping')},25000);
 const turnstileToken=await tokenP;
-const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),tab:tabId,then:intent||null});
+const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await devP,blockedKeys:blockedP,tab:tabId,then:intent||null});
 if(gen!==esGen)return;
 if(!j.clientId){show('home');
 if(j.error==='turnstile_required'||j.error==='turnstile_failed'){addBusyNotice('Human check did not pass. Solve the check above, then tap Start.');tsConsume();return} /* no auto-retry loop: user solves the visible check first */

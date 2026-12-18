@@ -46,8 +46,8 @@ async function pair() {
 async function pathTest(name, endFn, reason) {
   const [a, b] = await pair();
   const CANARY = 'AUTODEL-' + name + '-' + Math.random().toString(36).slice(2);
-  await send(a, { kind: 'action', id: 3, type: 'message', text: CANARY });
-  const relayed = evOf(b, 'message')?.text === CANARY;
+  await send(a, { kind: 'action', id: 3, type: 'message', enc: {iv:'AAAAAAAAAAAAAAAA',ct:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'} });
+  const relayed = !!evOf(b, 'message')?.enc?.ct && !JSON.stringify(evOf(b,'message')).includes(CANARY);
   await endFn(a, b);
   await m.flushSave();
   const endedA = evOf(a, 'chat_ended'), endedB = evOf(b, 'chat_ended');

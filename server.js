@@ -415,6 +415,7 @@ function startRoom(a, b, kind, shared) {
     activeGame: null,
     gameCooldownUntil: {}, gameProposalCount: {},
     mediaProposal: null, mediaGrant: null, mediaCooldownUntil: {}, mediaProposalCount: {},
+    callProposal: null, callActive: null, callCooldownUntil: {}, callProposalCount: {},
     chatAgain: {}, social: {}, socialDeclined: false, socialRevealed: false,
     socialNotifiedAt: {}, msgCount: 0, gamesFinished: 0,
   };
@@ -439,6 +440,8 @@ function endRoom(room, reason, byId) {
   room.chatAgain = {}; room.social = {};
   if (room.gameProposal) { clearTimeout(room.gameProposal.timer); room.gameProposal = null; }
   if (room.mediaProposal) { clearTimeout(room.mediaProposal.timer); room.mediaProposal = null; }
+  if (room.callProposal) { clearTimeout(room.callProposal.timer); room.callProposal = null; }
+  room.callActive = null;
   room.mediaGrant = null;
   room.activeGame = null;
   for (const id of [room.a, room.b]) {
@@ -722,9 +725,7 @@ function mediaChunk(client, body) {
       data.length < 4 || data.length > MEDIA_CHUNK_B64 || data.length % 4 !== 0 ||
       !/^[A-Za-z0-9+/]+={0,2}$/.test(data))
     return { ok: false, error: 'bad_media' };
-  if (seq === 0 && !mediaMagicOk(grant.meta.mime, data)) {
-    room.mediaGrant = null; return { ok: false, error: 'bad_media' };
-  }
+  // E2EE ciphertext: receiver magic-checks after decrypt (client-side).
   const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0;
   grant.sentBytes += data.length * 3 / 4 - padding;
   if (grant.sentBytes > grant.meta.size || grant.sentBytes > MEDIA_MAX_BYTES) {
@@ -738,6 +739,76 @@ function mediaChunk(client, body) {
   send(partner, 'media_chunk', { seq, total, data, meta: seq === 0 ? grant.meta : undefined, done });
   if (done) { room.mediaGrant = null; room.msgCount++; }
   return { ok: true, done };
+}
+const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+function sanitizeEnc(enc, maxCt) {
+  if (!enc || typeof enc !== 'object' || Array.isArray(enc)) return null;
+  const iv = typeof enc.iv === 'string' ? enc.iv : '', ct = typeof enc.ct === 'string' ? enc.ct : '';
+  if (iv.length !== 16 || !B64_RE.test(iv)) return null;
+  if (ct.length < 24 || ct.length > maxCt || ct.length % 4 !== 0 || !B64_RE.test(ct)) return null;
+  return { iv, ct };
+}
+const CALL_PROPOSAL_MS = 30000, CALL_COOLDOWN_MS = 60000, CALL_MAX_PROPOSALS = 5;
+function callRequest(client) {
+  const room = rooms.get(client.roomId), partner = partnerOf(client);
+  if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
+  if (room.callActive) return { ok: false, error: 'already_in_call' };
+  if (room.callProposal) return { ok: false, error: 'proposal_pending' };
+  const until = room.callCooldownUntil[client.id] || 0;
+  if (now() < until) return { ok: false, error: 'cooldown', retryAfterMs: until - now() };
+  const count = room.callProposalCount[client.id] || 0;
+  if (count >= CALL_MAX_PROPOSALS) return { ok: false, error: 'too_many_proposals' };
+  room.callProposalCount[client.id] = count + 1;
+  const timer = setTimeout(() => {
+    if (!room.callProposal || room.callProposal.from !== client.id) return;
+    room.callProposal = null; room.callCooldownUntil[client.id] = now() + CALL_COOLDOWN_MS;
+    send(client, 'call_declined', { reason: 'timeout' });
+    const p = partnerOf(client); if (p) send(p, 'call_request_expired', {});
+  }, CALL_PROPOSAL_MS); if (timer.unref) timer.unref();
+  room.callProposal = { from: client.id, timer };
+  send(client, 'call_request_sent', { expiresMs: CALL_PROPOSAL_MS });
+  send(partner, 'call_requested', { expiresMs: CALL_PROPOSAL_MS });
+  return { ok: true };
+}
+function callAccept(client) {
+  const room = rooms.get(client.roomId), pending = room && room.callProposal;
+  if (!room || room.ended || !pending || pending.from === client.id) return { ok: false, error: 'no_proposal' };
+  clearTimeout(pending.timer); room.callProposal = null;
+  room.callActive = { from: pending.from, startedAt: now() };
+  const from = clients.get(pending.from); if (from) send(from, 'call_accepted', {});
+  return { ok: true };
+}
+function callDecline(client) {
+  const room = rooms.get(client.roomId), pending = room && room.callProposal;
+  if (!room || room.ended || !pending || pending.from === client.id) return { ok: false, error: 'no_proposal' };
+  clearTimeout(pending.timer); room.callProposal = null;
+  room.callCooldownUntil[pending.from] = now() + CALL_COOLDOWN_MS;
+  const from = clients.get(pending.from); if (from) send(from, 'call_declined', { reason: 'declined' });
+  return { ok: true };
+}
+function callCancel(client) {
+  const room = rooms.get(client.roomId), pending = room && room.callProposal;
+  if (!room || room.ended || !pending || pending.from !== client.id) return { ok: false, error: 'no_proposal' };
+  clearTimeout(pending.timer); room.callProposal = null;
+  const partner = partnerOf(client); if (partner) send(partner, 'call_request_cancelled', {});
+  return { ok: true };
+}
+function callEnd(client) {
+  const room = rooms.get(client.roomId), partner = partnerOf(client);
+  if (!room || room.ended) return { ok: false, error: 'no_chat' };
+  if (room.callProposal && room.callProposal.from === client.id) return callCancel(client);
+  if (!room.callActive) return { ok: false, error: 'no_call' };
+  room.callActive = null; if (partner) send(partner, 'call_ended', {});
+  return { ok: true };
+}
+function callSignal(client, body) {
+  const room = rooms.get(client.roomId), partner = partnerOf(client);
+  if (!room || room.ended || !partner || !room.callActive) return { ok: false, error: 'consent_required' };
+  if (!['offer', 'answer', 'ice'].includes(body.signalKind)) return { ok: false, error: 'bad_signal' };
+  const enc = sanitizeEnc(body.enc, 60000);
+  if (!enc) return { ok: false, error: 'e2ee_required' };
+  send(partner, 'call_signal', { signalKind: body.signalKind, enc });
+  return { ok: true };
 }
 function handleAction(client, body) {
   client.lastSeen = now();
@@ -769,23 +840,27 @@ function handleAction(client, body) {
     }
     case 'message': {
       if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
-      const raw = safeSlice(String(body.text || '').slice(0, MSG_MAX_CHARS + 64), MSG_MAX_CHARS);
-      if (!raw.trim()) return { ok: false, error: 'empty' };
+      if (typeof body.text === 'string' && body.text) return { ok: false, error: 'e2ee_required' };
+      const enc = sanitizeEnc(body.enc, 40000);
+      if (!enc) return { ok: false, error: 'e2ee_required' };
       const t = now();
       client.msgTimes = client.msgTimes.filter(x => t - x < MSG_RATE_WINDOW_MS);
       if (client.msgTimes.length >= MSG_RATE_MAX) {
         send(client, 'notice', { code: 'rate', text: 'Slow down a little — too many messages too fast.' });
         return { ok: false, error: 'rate_limited' };
       }
-      client.msgTimes.push(t);
-      room.msgCount++;
-      // Delivered exactly as written — no filter, no redaction, ever.
-      if (!client.contactHintShown && CONTACT_RE.test(raw)) {
-        client.contactHintShown = true;
-        send(client, 'notice', { code: 'safety', text: 'Heads up: you are sharing contact details. That is your choice — just know the other person keeps their own copy of this chat.' });
-      }
-      send(partner, 'message', { text: raw, at: t });
-      return { ok: true, delivered: raw };
+      client.msgTimes.push(t); room.msgCount++;
+      send(partner, 'message', { enc, at: t });
+      return { ok: true, delivered: true };
+    }
+    case 'e2ee_key': {
+      if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
+      const pub = body.pub;
+      if (!pub || typeof pub !== 'object' || pub.kty !== 'EC' || pub.crv !== 'P-256' ||
+          !/^[A-Za-z0-9_-]{40,50}$/.test(String(pub.x || '')) ||
+          !/^[A-Za-z0-9_-]{40,50}$/.test(String(pub.y || ''))) return { ok: false, error: 'bad_key' };
+      send(partner, 'e2ee_key', { pub: { kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y } });
+      return { ok: true };
     }
     case 'typing': {
       // UI sends at most ~1/s; forward at most ~2.5/s so typing can't flood.
@@ -817,6 +892,12 @@ function handleAction(client, body) {
     case 'media_decline': return mediaDecline(client);
     case 'media_cancel': return mediaCancel(client);
     case 'media_chunk': return mediaChunk(client, body);
+    case 'call_request': return callRequest(client);
+    case 'call_accept': return callAccept(client);
+    case 'call_decline': return callDecline(client);
+    case 'call_cancel': return callCancel(client);
+    case 'call_end': return callEnd(client);
+    case 'call_signal': return callSignal(client, body);
     case 'skip': {
       if (room && !room.ended) endRoom(room, 'skipped', client.id);
       else if (client.state === 'queue') {
@@ -1000,7 +1081,7 @@ function securityHeaders(req, csp) {
     'X-Frame-Options': 'DENY',
     // no-referrer: invite codes live in the URL query, never leak them.
     'Referrer-Policy': 'no-referrer',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'Cache-Control': 'no-store',
@@ -1020,7 +1101,7 @@ function pageCsp(nonce) {
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self' https://challenges.cloudflare.com",
+    "connect-src 'self' https://challenges.cloudflare.com stun: turn: turns:",
     "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'none'",

@@ -49,8 +49,10 @@ await send(a, { kind: 'action', id: 2, type: 'queue' });
 await send(b, { kind: 'action', id: 2, type: 'queue' });
 
 const CANARY = 'CANARY-' + Math.random().toString(36).slice(2) + '-never-store-me';
-await send(a, { kind: 'action', id: 3, type: 'message', text: CANARY });
-const relayed = b.sent.some(e => e.type === 'message' && e.data.text === CANARY);
+const plainAck = await send(a, { kind: 'action', id: 30, type: 'message', text: CANARY });
+const plainRejected = a.sent.some(e => e.kind === 'ack' && e.id === 30 && e.result?.error === 'e2ee_required');
+await send(a, { kind: 'action', id: 3, type: 'message', enc: {iv:'AAAAAAAAAAAAAAAA',ct:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'} });
+const relayed = b.sent.some(e => e.type === 'message' && e.data.enc?.ct && !JSON.stringify(e.data).includes(CANARY));
 // media consent + chunk relay; canary embedded in the base64 payload
 await send(a, { kind: 'action', id: 40, type: 'media_request', mime: 'video/mp4', name: 'clip.mp4', size: 500 });
 await send(b, { kind: 'action', id: 41, type: 'media_accept' });
@@ -65,7 +67,8 @@ const stateAfterEnd = JSON.stringify(m.state);
 const roomsLeft = Object.values(m.state.rooms).filter(r => !r.ended).length;
 console.log = origLog;
 
-ok('canary relayed live to partner', relayed);
+ok('plaintext message rejected (e2ee_required)', plainRejected);
+ok('ciphertext relayed live, canary not on wire', relayed);
 ok('media chunk relayed live after consent', photoRelayed);
 ok('media bytes absent from DO storage puts', !puts.join('').includes(photoData.slice(0, 60)));
 ok('canary absent from every DO storage put', !puts.join('').includes(CANARY));
