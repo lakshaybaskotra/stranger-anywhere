@@ -1,0 +1,28 @@
+# Stranger Anywhere — Cloudflare Workers (free tier) + one Durable Object.
+# Deploy:  npx wrangler deploy        (after `npx wrangler login`, owner only)
+# Local:   npx wrangler dev           (http://localhost:8787)
+name = "stranger-anywhere"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Static page + flag images, served by the same Worker (no separate Pages
+# project needed; the free *.workers.dev URL works until a domain is bought).
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/*"] # worker adds security headers to every response incl. assets/404s
+html_handling = "none"
+
+# One global Matchmaker Durable Object: queue + rooms + invites + games.
+# SQLite-backed storage is required on the Workers Free plan.
+[[durable_objects.bindings]]
+name = "MATCHMAKER"
+class_name = "Matchmaker"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Matchmaker"]
+
+[observability]
+enabled = true

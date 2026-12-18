@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warm paper + terracotta, matching the web client. The UI is built in
+     code, so this theme mainly has to get the first frame right: no white
+     flash, bars that match the paper, correct accent for system widgets. -->
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:windowSplashScreenBackground">#faf7f1</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:colorBackground">#faf7f1</item>
+        <item name="android:statusBarColor">#faf7f1</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#faf7f1</item>
+        <item name="android:colorAccent">#b23c10</item>
+        <item name="android:textColorPrimary">#2b2118</item>
+        <item name="android:textColorSecondary">#7a6a5c</item>
+    </style>
+</resources>

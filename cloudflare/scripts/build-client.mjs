@@ -1,0 +1,68 @@
+// Build the Cloudflare client from the canonical ../public/index.html.
+// The ONLY change is the transport: Node version = POST /api/action + SSE,
+// Cloudflare version = one WebSocket to the Matchmaker Durable Object
+// (hibernation-friendly). UI, languages, history, ads, games: identical.
+// Run after any edit to ../public/index.html:  node scripts/build-client.mjs
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const src = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
+
+const startMarker = "async function api(path,body)";
+const endMarker = "reconnectDelay=Math.min(reconnectDelay*2,15000)}";
+const start = src.indexOf(startMarker);
+const end = src.indexOf(endMarker);
+if (start < 0 || end < 0 || end < start) {
+  console.error('transport block markers not found — index.html changed shape; update build-client.mjs');
+  process.exit(1);
+}
+
+const transport = `/* Cloudflare transport: one WebSocket to the Matchmaker Durable Object.
+   Same events/handlers as the SSE version; actions resolve on server ack. */
+let wsAckSeq=0;const wsPending=new Map();let wsPing=null;
+function wsSend(obj){if(es&&es.readyState===1)es.send(JSON.stringify(obj))}
+function wsCall(obj){return new Promise(res=>{const id=++wsAckSeq;wsPending.set(id,res);
+wsSend({...obj,id});setTimeout(()=>{if(wsPending.delete(id))res({ok:false,error:'timeout'})},10000)})}
+const act=(type,extra={})=>wsCall({kind:'action',type,...extra});
+let esGen=0,reconnectTimer=null,reconnectDelay=1000,sessionReplaced=false;
+function addBusyNotice(){const el=document.getElementById('busyNote');if(el)return;const d=document.createElement('p');d.id='busyNote';d.className='note';d.textContent='It is very busy right now — we will keep trying to connect you. Hang tight.';const home=document.getElementById('s-home');if(home)home.appendChild(d)}
+async function connect(intent){
+const gen=++esGen;sessionReplaced=false;
+if(es&&es.readyState===1&&clientId)return; /* already live */
+if(es)try{es.close()}catch(e){}
+const proto=location.protocol==='https:'?'wss:':'ws:';
+es=new WebSocket(proto+'//'+location.host+'/api/ws');
+const tokenP=getTurnstileToken(); /* Turnstile + WS handshake in parallel, not serial */
+const opened=await new Promise(r=>{const t=setTimeout(()=>r(false),5000);
+es.onopen=()=>{clearTimeout(t);r(true)};es.onerror=()=>{clearTimeout(t);r(false)}});
+if(gen!==esGen)return;
+if(!opened){scheduleReconnect(gen);return}
+es.onmessage=e=>{
+if(e.data==='pong')return;
+let m;try{m=JSON.parse(e.data)}catch(err){return}
+if(m.kind==='ack'){const res=wsPending.get(m.id);if(res){wsPending.delete(m.id);res(m.result||{})}return}
+if(m.kind==='event'&&handlers[m.type])handlers[m.type](m.data||{})};
+es.onclose=()=>{clearInterval(wsPing);for(const res of wsPending.values())res({ok:false,error:'disconnected'});wsPending.clear();
+if(gen!==esGen||sessionReplaced)return;scheduleReconnect(gen)};
+clearInterval(wsPing);wsPing=setInterval(()=>{if(es&&es.readyState===1)es.send('ping')},25000);
+const turnstileToken=await tokenP;
+const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),then:intent||null});
+if(gen!==esGen)return;
+if(!j.clientId){if(j.error==='turnstile_required'||j.error==='turnstile_failed'){show('home');addBusyNotice();reconnectDelay=60000}if(j.error==='server_full'||j.error==='too_many_sessions'){show('home');addBusyNotice();reconnectDelay=Math.min(Math.max(reconnectDelay,30000),60000)}scheduleReconnect(gen);return}
+const prevId=clientId;clientId=j.clientId;sessionStorage.setItem('ajnabi_client',clientId);
+if(prevId&&prevId!==clientId&&!j.resumed){clearChat();hideEnded();show('home')} /* old session gone: reset; resumed=token rotated */
+reconnectDelay=1000;
+}
+function scheduleReconnect(gen){clearTimeout(reconnectTimer);
+reconnectTimer=setTimeout(()=>{if(gen===esGen)connect().catch(()=>scheduleReconnect(gen))},reconnectDelay);
+reconnectDelay=Math.min(reconnectDelay*2,15000)}`;
+
+let out = src.slice(0, start) + transport + src.slice(end + endMarker.length);
+/* join+queue in ONE round-trip (server queues right after join ack path) */
+out = out.replace("async function startQueue(){hideNotice();await connect();queueScreen(t('queueNote'));await act('queue',{prefs:sendPrefs()})}",
+"async function startQueue(){hideNotice();queueScreen(t('queueNote'));if(es&&es.readyState===1&&clientId){await act('queue',{prefs:sendPrefs()})}else{await connect('queue')}}");
+if (out.includes('EventSource') || out.includes('/api/action') || out.includes('/api/join')) {
+  console.error('old transport references remain after patch');
+  process.exit(1);
+}
+writeFileSync(new URL('../public/index.html', import.meta.url), out);
+console.log('cloudflare/public/index.html written', out.length, 'bytes');

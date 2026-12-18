@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug/local builds need http:// for a laptop, LAN or emulator server
+     (127.0.0.1, 10.0.2.2, 192.168.x.x). BEFORE any public release: delete
+     the base-config below (and android:usesCleartextTraffic in the manifest)
+     so only HTTPS works, and point the default server at the deployed
+     HTTPS site. Anonymous chat over plaintext on the open internet is not
+     a thing we ship. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>

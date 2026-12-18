@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself needs before our code runs. All in-app copy
+     lives in assets/strings.json, shared with the web client so the two
+     never drift apart. -->
+<resources>
+    <string name="app_name">Stranger Anywhere</string>
+</resources>

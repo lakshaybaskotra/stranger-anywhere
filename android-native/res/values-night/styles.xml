@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark warm ink, not blue-black: same paper-and-ink identity after dark.
+     Accent is lifted from #b23c10 so terracotta still reads on the dark
+     ground. Note uiMode is in configChanges, so a mid-chat dark-mode flip
+     does not recreate the activity; the code re-themes itself and this
+     style covers cold starts. -->
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#171310</item>
+        <item name="android:colorBackground">#171310</item>
+        <item name="android:statusBarColor">#171310</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#171310</item>
+        <item name="android:colorAccent">#e07a4a</item>
+        <item name="android:textColorPrimary">#f2e9de</item>
+        <item name="android:textColorSecondary">#b3a08e</item>
+    </style>
+</resources>

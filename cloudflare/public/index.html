@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stranger Anywhere — Talk to a stranger, anywhere in the world</title>
+<meta name="description" content="Stranger Anywhere: anonymous one-to-one text chat with a random stranger worldwide. Shared icebreaker, mini-games by mutual consent, no sign-up, chats auto-delete when they end. 18+.">
+<meta name="theme-color" content="#faf7f1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%225.9%22%20y%3D%225.9%22%20width%3D%2288.3%22%20height%3D%2288.3%22%20rx%3D%2223.4%22%20fill%3D%22%23faf3e7%22%20stroke%3D%22%232b2118%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2234.7%22%20cy%3D%2239.1%22%20r%3D%2211.5%22%20fill%3D%22%23c2410c%22%20stroke%3D%22%232b2118%22%20stroke-width%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2265.4%22%20cy%3D%2239.1%22%20r%3D%2211.5%22%20fill%3D%22%23f2a93b%22%20stroke%3D%22%232b2118%22%20stroke-width%3D%222.3%22%2F%3E%3Cpath%20d%3D%22M68.9%2067.7%20A20.8%2018.1%200%200%201%2031.3%2067.7%22%20fill%3D%22none%22%20stroke%3D%22%232b2118%22%20stroke-width%3D%225.7%22%2F%3E%3C%2Fsvg%3E">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stranger Anywhere">
+<meta property="og:title" content="Stranger Anywhere — Talk to a stranger, anywhere in the world">
+<meta property="og:description" content="Anonymous one-to-one text chat with a random stranger worldwide. No sign-up. Chats auto-delete when they end. 18+.">
+<meta property="og:image" content="https://strangeranywhere.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://strangeranywhere.com/og.png">
+<style>
+/* Stranger Anywhere — redesign 2026-12-13.
+   Identity: warm paper, ink, one terracotta accent; serif display (system Georgia,
+   zero external fonts), sans UI. Guidance applied, no library code copied:
+   Impeccable (craft floor/polish), Vercel Web Design Guidelines (a11y/forms/touch),
+   Outclass DESIGN.md method (role tokens, one accent, enforceable values),
+   ThinkUI + Uizze (see README verdicts). */
+:root{--bg:#faf7f1;--panel:#fffdf9;--line:#e6ded2;--txt:#1d1a16;--mut:#5f574e;
+--acc:#b23c10;--acc-d:#93300b;--acc-soft:#fbeee6;--ok:#1e7a46;--radius:14px;
+--ease:cubic-bezier(.22,1,.36,1);--serif:Georgia,'Iowan Old Style','Times New Roman',serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased;touch-action:manipulation}
+button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+::selection{background:#f3cdb4;color:var(--txt)}
+input,select{caret-color:var(--acc)}
+button{transition:background-color .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease),transform .12s var(--ease)}
+button:active:not(:disabled){transform:scale(.98)}
+.send:active:not(:disabled){transform:scale(.94)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(178,60,16,.4);outline-offset:2px}
+select:focus,input[type=text]:focus,.composer input:focus{box-shadow:0 0 0 3px rgba(178,60,16,.16);border-color:var(--acc)}
+.skip-link{position:absolute;inset-inline-start:12px;top:12px;transform:translateY(-72px);z-index:40;background:var(--acc);color:#fff;font-weight:700;padding:11px 16px;border-radius:10px;transition:transform .16s var(--ease)}
+.skip-link:focus{transform:none}
+header{position:sticky;top:0;z-index:20;background:rgba(250,247,241,.96);border-bottom:1px solid var(--line)}
+.hwrap{max-width:780px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:760;font-size:17.5px;letter-spacing:-.02em;white-space:nowrap}
+.logo svg{display:block;flex:none}
+.hright{margin-inline-start:auto;display:flex;align-items:center;gap:10px}
+.online{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:650;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:var(--panel);white-space:nowrap;font-variant-numeric:tabular-nums}
+.online i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+#uiLang{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:8px 10px;font-size:13px;font-weight:650;max-width:132px;min-height:40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;font-weight:720}
+.cta{width:100%;padding:17px 22px;font-size:16.5px;color:#fff;background:var(--acc);min-height:54px}
+.cta:hover{background:var(--acc-d)}
+.cta:disabled{background:#e7e0d4;color:#6f675c;cursor:not-allowed}
+.cta.small{width:auto;padding:10px 18px;font-size:14px;border-radius:999px;min-height:44px}
+main{max-width:780px;margin:0 auto;padding:0 20px}
+.screen{display:none}.screen.on{display:block;animation:rise .22s var(--ease)}
+.hero{max-width:580px;margin:0 auto;padding:10vh 0 28px}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(40px,7vw,58px);line-height:1.05;letter-spacing:-.015em;margin:0 0 18px;text-wrap:balance}
+.sub{color:var(--mut);font-size:17px;line-height:1.6;margin:0 0 30px;max-width:34em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.startcard{padding:22px;box-shadow:0 18px 40px -24px rgba(60,40,20,.35)}
+.invite-banner{display:none;background:#eef6ef;border:1px solid #bfdcc6;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5;margin-bottom:14px}
+.invite-banner.on{display:block}
+/* in-page notice (18+ gate, expired invite, session replaced) — no browser
+   alert(), so the message follows the UI language and never blocks a chat */
+.notice{display:flex;gap:6px;align-items:center;background:var(--acc-soft);border:1px solid #e0bda6;border-inline-start:3px solid var(--acc);border-radius:10px;padding-block:8px;padding-inline:14px 8px;margin-bottom:14px;animation:rise .18s var(--ease)}
+.notice[hidden]{display:none}
+.notice:focus{outline:3px solid rgba(178,60,16,.4);outline-offset:2px}
+.notice p{flex:1;min-width:0;margin:0;padding-block:4px;font-size:14px;line-height:1.55}
+#noticeClose{background:none;border:0;color:var(--acc-d);font-size:19px;line-height:1;min-width:40px;min-height:40px;border-radius:10px;flex:none}
+#noticeClose:hover{background:#f6ded0}
+.check{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;line-height:1.55;color:#37312a;margin:0 0 16px;cursor:pointer}
+.check input{width:21px;height:21px;flex:none;margin-top:1px;accent-color:var(--acc)}
+.quiet{margin-top:12px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.quiet button{background:none;border:0;color:var(--mut);font-size:13.5px;font-weight:650;padding:8px 12px;border-radius:10px;min-height:44px}
+.quiet button:hover{color:var(--txt);background:#f1eadd}
+.panel{display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.panel.on{display:block;animation:rise .18s var(--ease)}
+.label{display:block;font-size:11px;font-weight:720;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:16px 0 8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select,input[type=text]{width:100%;background:#fff;color:var(--txt);border:1px solid #d8cfc0;border-radius:10px;padding:12px;font-size:14.5px;outline:none;min-height:46px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#fff;border:1px solid #d8cfc0;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:650;color:#37312a;min-height:40px}
+.chip:hover{border-color:var(--acc)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tagrow{display:flex;gap:8px;margin-top:10px}
+.tagrow input{min-width:0}
+.tagrow button{flex:none;background:#fff;border:1px solid #d8cfc0;color:var(--txt);border-radius:10px;padding:0 18px;font-weight:720;min-height:46px}
+.note{font-size:12.5px;color:var(--mut);line-height:1.55;margin:11px 0 2px}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4vw,38px);letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+.stamps{display:flex;flex-wrap:wrap;gap:8px}
+.stamp{border:1px dashed #cbbfa9;border-radius:10px;padding:9px 13px;font-size:13.5px;font-weight:650;background:#fff}
+.miles{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.mile{font-size:12.5px;font-weight:650;border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--mut);background:#fff}
+.mile.on{border-color:#bfdcc6;color:var(--ok)}
+.legal{display:flex;gap:4px;justify-content:center;margin-top:16px}
+.legal button{background:none;border:0;color:var(--mut);font-size:12.5px;padding:8px 12px;min-height:44px;border-radius:10px}
+.legal button:hover{color:var(--txt);background:#f1eadd}
+.app{max-width:740px;margin:0 auto;padding:22px 0 36px;min-height:calc(100dvh - 66px);display:flex;flex-direction:column}
+.queue{margin:auto 0;text-align:center;padding:30px 0}
+.spin{width:46px;height:46px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:0 auto 24px;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.queue h2{margin-bottom:8px}
+.queue p{color:var(--mut);line-height:1.6;max-width:26em;margin:0 auto 14px}
+.qmeta{color:var(--mut);font-size:14px;margin-bottom:24px;font-variant-numeric:tabular-nums}
+.ghost{background:#fff;border:1px solid #d8cfc0;color:var(--txt);border-radius:10px;padding:12px 22px;font-weight:720;min-height:48px}
+.ghost:hover{border-color:var(--acc)}
+.invite-row{display:none;gap:8px;max-width:460px;margin:0 auto 18px}
+.invite-row.on{display:flex}
+.invite-row input{flex:1;min-width:0;border:1px dashed #c3b6a2;border-radius:10px;padding:11px 12px;background:#fff;color:var(--txt);font-size:14px}
+.chat{flex:1;display:flex;flex-direction:column;min-height:0}
+.topbar{display:flex;align-items:center;gap:12px;padding:6px 2px 14px;border-bottom:1px solid var(--line)}
+.pinfo{flex:1;min-width:0}
+.pinfo b{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:760;letter-spacing:-.01em;min-width:0}
+.pinfo b .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;font-size:inherit}
+/* Real flag images, never flag emoji: Windows ships no flag glyphs, so emoji
+   showed there as bare letters ("JP"). Files are local under /flags/ (still
+   zero external requests) and the browser only asks for the one flag it was
+   matched with. The hairline border keeps mostly-white flags — Japan above
+   all — visible on the warm paper, and the fixed box stops any layout shift
+   while the file loads. */
+.flag-img{object-fit:cover;border:1px solid rgba(29,26,22,.28);border-radius:3px;background:#fff;flex:none}
+.flag-img[hidden]{display:none}
+.flag-head{width:36px;height:27px;border-radius:4px}
+.flag-inline{width:24px;height:18px;vertical-align:-4px;margin:0 2px}
+.flag-small{width:20px;height:15px;vertical-align:-2px;margin-inline-end:2px}
+.pinfo span{font-size:13.5px;color:var(--mut)}
+.skip{flex:none;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 20px;font-weight:720;min-height:48px}
+.skip:hover{background:var(--acc-d)}
+.ice{display:flex;gap:10px;align-items:center;margin-top:14px;padding:12px 14px;background:var(--acc-soft);border:1px dashed #e0bda6;border-radius:14px}
+.ice p{flex:1;margin:0;font-family:var(--serif);font-size:16px;line-height:1.45}
+.ice button{background:none;border:0;font-size:12.5px;font-weight:700;padding:8px 8px;flex:none;color:var(--acc-d);min-height:44px;border-radius:10px}
+.msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px 2px 10px;display:flex;flex-direction:column;gap:8px;min-height:220px}
+.msg{max-width:78%;padding:11px 15px;border-radius:18px;line-height:1.5;font-size:15.5px;overflow-wrap:break-word;animation:msgin .18s var(--ease)}
+.me{align-self:flex-end;background:var(--acc);color:#fff;border-end-end-radius:6px}
+.them{align-self:flex-start;background:#fff;border:1px solid var(--line);border-end-start-radius:6px}
+.sys{align-self:center;color:var(--mut);font-size:12.5px;text-align:center;max-width:94%;padding:3px;line-height:1.5}
+.fromline{display:flex;align-items:center;gap:8px;justify-content:center;margin:10px 0 2px;font-size:14px;color:var(--muted)}
+.fromline b{color:var(--txt)}
+.fromline button{background:none;border:0;color:var(--accent,#b23c10);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:2px}
+.sys.country{color:var(--txt);font-size:14px;font-weight:700;background:#fff;border:1px dashed #cbbfa9;border-radius:999px;padding:8px 16px;margin:4px 0}
+.typing{align-self:flex-start;background:#fff;border:1px solid var(--line);border-radius:18px;border-end-start-radius:6px;padding:13px 16px;display:none;gap:4px}
+.typing.on{display:flex;animation:msgin .18s var(--ease)}
+.typing i{width:6px;height:6px;border-radius:50%;background:#a89a87;animation:b 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.gprompt{display:none;align-items:center;gap:10px;margin-top:10px;padding:13px 15px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+.gprompt.on{display:flex;animation:rise .18s var(--ease)}
+.gateline{color:var(--mut);font-size:13px;line-height:1.5;text-align:center;margin:10px 4px 0}
+#turnstileBox{display:flex;justify-content:center;margin-top:8px}
+.msg.photo{padding:6px;background:#fff}
+.msg.photo img,.msg.photo video{display:block;max-width:min(320px,70vw);max-height:380px;border-radius:12px}.msg.photo audio{max-width:min(300px,70vw)}
+.gprompt p{flex:1;margin:0;font-size:14.5px;font-weight:650;line-height:1.45}
+.gprompt button{flex:none;border-radius:10px;padding:11px 17px;font-size:14px;font-weight:720;border:1px solid #d8cfc0;background:#fff;color:var(--txt);min-height:46px}
+.gprompt .gplay{background:var(--acc);border-color:var(--acc);color:#fff}
+.games{display:none;margin-top:10px;padding:16px}
+.games.on{display:block;animation:rise .18s var(--ease)}
+.gtabs{display:flex;gap:7px;margin-bottom:14px}
+.gtab{flex:1;background:#fff;border:1px solid #d8cfc0;border-radius:10px;padding:11px 2px;font-size:13px;font-weight:720;color:var(--mut);min-height:46px}
+.gtab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.gbody{text-align:center}
+.gq{font-family:var(--serif);font-weight:600;font-size:18px;line-height:1.45;margin:0 0 14px;text-wrap:balance}
+.choices{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.choice{flex:1;min-width:105px;background:#fff;border:1.5px solid #d8cfc0;color:var(--txt);border-radius:10px;padding:15px 10px;font-weight:720;font-size:15px;min-height:52px}
+.choice:hover{border-color:var(--acc)}
+.choice.picked{border-color:var(--acc);background:var(--acc-soft)}
+.choice:disabled{opacity:.55}
+.choice.big{font-size:26px;min-width:70px;flex:0 1 90px;padding:9px}
+.numgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:360px;margin:0 auto}
+.numgrid .choice{min-width:0;padding:13px 0}
+.gstatus{color:var(--mut);font-size:13.5px;margin-top:12px;line-height:1.55}
+.gscore{font-weight:800;color:var(--txt);font-variant-numeric:tabular-nums}
+.composer{display:flex;gap:9px;padding-top:14px;padding-bottom:env(safe-area-inset-bottom)}
+.composer input{flex:1;min-width:0;border:1px solid #d8cfc0;border-radius:999px;padding:15px 19px;font-size:16px;background:#fff;color:var(--txt);outline:none;min-height:54px}
+.send{width:54px;flex:none;background:var(--acc);color:#fff;border:0;border-radius:50%;font-size:20px;font-weight:800;min-height:54px}
+.send:hover{background:var(--acc-d)}
+.menuwrap{display:flex;flex-direction:column;align-items:center}
+#menuBtn{background:none;border:0;color:var(--mut);font-size:13px;font-weight:650;padding:10px 16px;min-height:44px;border-radius:10px}
+#menuBtn:hover{color:var(--txt);background:#f1eadd}
+.actions{display:none;justify-content:center;gap:2px;padding-top:4px;flex-wrap:wrap}
+.actions.on{display:flex;animation:rise .18s var(--ease)}
+.actions button{background:none;border:0;color:var(--mut);font-size:13px;font-weight:650;padding:9px 12px;border-radius:10px;min-height:44px}
+.actions button:hover{color:var(--txt);background:#f1eadd}
+.back{position:fixed;inset:0;background:rgba(35,26,18,.48);display:none;place-items:center;padding:16px;z-index:30}
+.back.on{display:grid;animation:fade .16s var(--ease)}
+.back.on .modal{animation:pop .2s var(--ease)}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 24px 56px -18px rgba(60,40,20,.4)}
+.modal h3{font-family:var(--serif);font-weight:600;margin:0 0 10px;font-size:24px;letter-spacing:-.01em}
+.modal p{color:var(--mut);line-height:1.65;margin:0 0 18px;font-size:14.5px}
+.modal .row{display:flex;gap:9px}.modal .row>*{flex:1}
+.modal .cta{width:auto;padding:14px;font-size:15.5px}
+.modal input,.modal select{margin-bottom:10px;text-align:start}
+.bar{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:17px}
+.bar i{display:block;height:100%;background:var(--acc);width:100%}
+.linkbtn{background:none;border:0;color:var(--mut);text-decoration:underline;text-underline-offset:3px;margin-top:13px;padding:8px;min-height:44px}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.985)}}
+@keyframes msgin{from{opacity:0;transform:translateY(4px)}}
+@media(max-width:860px){.hero{padding:7vh 0 22px}}
+@media(max-width:560px){
+ .grid2{grid-template-columns:1fr}.msg{max-width:86%}
+ /* the online pill is much wider in Arabic/Urdu than in English; without
+    wrapping, the header pushed the whole RTL page sideways on a phone */
+ .hwrap{gap:7px;row-gap:8px;flex-wrap:wrap;padding:11px 12px}main{padding:0 15px}
+ .online{padding:7px 8px;font-size:11.5px}
+ .logo{font-size:13px;gap:6px}.logo svg{width:27px;height:27px}
+ #uiLang{width:102px;max-width:102px;flex:none;padding:7px 6px;font-size:12px}
+ .startcard{padding:18px}.hero{padding-top:6vh}
+}
+
+/* local history panel */
+.histlist{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.histrow{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;min-height:48px}
+.histrow b{font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.histrow span{color:var(--mut);font-size:12.5px;margin-inline-start:auto;white-space:nowrap}
+.histview{display:none;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px;margin:10px 0;max-height:46vh;overflow:auto}
+.histview.on{display:block}
+.histview .hm{margin:0 0 9px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.histview .hm b{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);display:block}
+.histview .hm.mine{text-align:end}.histview .hm.mine b{color:var(--acc)}
+.histbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.histbar button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:650;font-size:13.5px;min-height:44px}
+.histbar .danger{color:var(--acc-d)}
+.histtoggle{display:flex;gap:9px;align-items:center;font-size:14px;margin-top:12px;cursor:pointer}
+.histtoggle input{width:20px;height:20px;accent-color:var(--acc)}
+/* corner ad slot: never in the message stream, never over composer/header */
+#adSlot{position:fixed;inset-inline-end:16px;bottom:16px;z-index:15;width:300px;max-width:calc(100vw - 32px);
+background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;box-shadow:0 14px 36px -16px rgba(60,40,20,.35);display:none}
+#adSlot.on{display:block}
+#adSlot .adtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#adSlot .adlabel{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+#adClose{background:none;border:0;color:var(--mut);font-size:18px;line-height:1;padding:6px 8px;min-width:36px;min-height:36px}
+#adBody{font-size:13.5px;color:var(--mut);line-height:1.5;min-height:52px;display:flex;align-items:center}
+#adBody button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;min-height:44px;margin-inline-start:8px}
+@media(max-width:640px){
+ #adSlot{inset-inline:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:auto;padding:8px 12px 10px}
+ #adBody{min-height:40px}
+}
+/* narrow windows: chat fills the width, so the corner slot becomes a slim bar
+   above composer+menu instead of covering send/game controls */
+@media(max-width:1150px){
+ body[data-screen="chat"] #adSlot{inset-inline:12px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;padding:6px 12px 8px}
+ body[data-screen="chat"] #adBody{min-height:0;font-size:12.5px}
+ body[data-screen="chat"] #adSlot .adtop{margin-bottom:2px}
+ /* reserve a strip so the slot never covers composer, menu, prompt or game */
+ body.ad-on[data-screen="chat"] .app{padding-bottom:104px}
+ body.ad-on[data-screen="chat"] .msgs{min-height:90px;padding-top:10px}
+ body.ad-on[data-screen="chat"] .ice{margin-top:8px;padding:8px 12px}
+}
+/* Arabic script (ar/ur, dir=rtl): letter-spacing breaks the joins between
+   letters and the script has no capitals, so tracked-caps labels and tight
+   Latin display tracking are bugs here, not a style. Zero external fonts,
+   so the display face falls to a system family drawn for the script, and
+   line height opens up so dots and vowel marks don't clip. Layout sides
+   are logical throughout (inline-start/end, end-start/end radii). */
+html[dir="rtl"]{--serif:'Noto Naskh Arabic','Geeza Pro',Tahoma,system-ui,sans-serif}
+html[dir="rtl"] *,html[dir="rtl"] #adSlot .adlabel,html[dir="rtl"] .histview .hm b{letter-spacing:0}
+html[dir="rtl"] .label,html[dir="rtl"] #adSlot .adlabel,html[dir="rtl"] .histview .hm b{text-transform:none}
+html[dir="rtl"] .label,html[dir="rtl"] #adSlot .adlabel{font-size:12.5px}
+html[dir="rtl"] h1{line-height:1.22}
+html[dir="rtl"] .msg,html[dir="rtl"] .histview .hm,html[dir="rtl"] .notice p,
+html[dir="rtl"] .check,html[dir="rtl"] .sub{line-height:1.75}
+/* Nastaliq stacks its strokes diagonally and needs far more room than Naskh */
+html[lang="ur"] .msg,html[lang="ur"] .histview .hm,html[lang="ur"] .notice p,
+html[lang="ur"] .check,html[lang="ur"] .sub{line-height:2.05}
+html[lang="ur"] h1{line-height:1.5}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
+</style>
+<link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body>
+<a class="skip-link" href="#s-home">Skip to start</a>
+<header><div class="hwrap">
+<a class="logo" href="#" id="logoHome">
+<svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><rect x="5.9" y="5.9" width="88.3" height="88.3" rx="23.4" fill="#faf3e7" stroke="#2b2118" stroke-width="2.5"/><circle cx="34.7" cy="39.1" r="11.5" fill="#c2410c" stroke="#2b2118" stroke-width="2.3"/><circle cx="65.4" cy="39.1" r="11.5" fill="#f2a93b" stroke="#2b2118" stroke-width="2.3"/><path d="M68.9 67.7 A20.8 18.1 0 0 1 31.3 67.7" fill="none" stroke="#2b2118" stroke-width="5.7"/></svg>
+<span>Stranger Anywhere</span></a>
+<div class="hright">
+<div class="online"><i></i><span class="onlineN">—</span></div>
+<select id="uiLang" aria-label="Language"></select>
+</div>
+</div></header>
+<main>
+<section class="screen on" id="s-home">
+<div class="hero">
+<div>
+<h1 id="headline"></h1>
+<p class="sub" data-t="sub"></p>
+<div class="card startcard">
+<div class="invite-banner" id="invBanner" data-t="inviteBanner"></div>
+<div class="notice" id="notice" tabindex="-1" hidden><p id="noticeText" role="alert"></p><button id="noticeClose" type="button">×</button></div>
+<button class="btn cta" id="startBtn" data-t="start"></button>
+<p class="gateline" data-t="gate"></p>
+<div id="turnstileBox"></div>
+<p class="fromline" id="fromLine"></p>
+<div class="quiet">
+<button id="prToggle" type="button" data-t="prefs"></button>
+<button id="invBtn" type="button" data-t="invite"></button>
+<button id="ppToggle" type="button" data-t="passport"></button>
+<button id="histToggle" type="button"></button>
+</div>
+<div class="panel" id="prPanel">
+<div class="grid2">
+<div><label class="label" for="langSel" data-t="language"></label><select id="langSel"></select></div>
+<div><label class="label" for="vibeSel" data-t="vibe"></label><select id="vibeSel"></select></div>
+<div><label class="label" for="country" data-t="country"></label><select id="country"></select></div>
+<div><label class="label" for="regionSel" data-t="region"></label><select id="regionSel"></select></div>
+</div>
+<div class="label" data-t="interests"></div><div class="chips" id="tagChips"></div>
+<div class="tagrow"><input type="text" id="customTag" name="custom-tag" maxlength="24" autocomplete="off" aria-label="Add your own interest tag"><button id="addTag" type="button" data-t="add"></button></div>
+<p class="note" data-t="prefNote"></p>
+</div>
+<div class="panel" id="histPanel">
+<div class="histlist" id="histList"></div>
+<div class="histview" id="histView"></div>
+<div class="histbar"><button id="histBack" type="button" style="display:none"></button><button id="histExport" type="button" style="display:none"></button><button type="button" id="histDelete" style="display:none">Delete</button><button id="histDeleteAll" type="button" class="danger"></button></div>
+<label class="histtoggle"><input type="checkbox" id="histOn"><span id="histOnLabel"></span></label>
+<p class="note" id="histNote"></p>
+</div>
+<div class="panel" id="ppPanel">
+<div class="stamps" id="stamps"></div>
+<div class="miles" id="miles"></div>
+<p class="note" data-t="passNote"></p>
+</div>
+</div>
+<div class="legal"><button type="button" data-info="safety">Safety</button><a href="/safety" style="color:inherit">Grievance</a><button type="button" data-info="terms">Terms</button><button type="button" data-info="privacy">Privacy</button></div>
+</div>
+</div>
+</section>
+
+<section class="screen" id="s-queue"><div class="app">
+<div class="queue">
+<div class="spin"></div>
+<h2 data-t="queueTitle"></h2>
+<div class="qmeta"><span id="qPos"></span> · <span class="onlineN">—</span></div>
+<div class="invite-row" id="invRow"><input id="invLink" readonly dir="ltr" aria-label="Private invite link"><button class="ghost" id="cpInv" data-t="copy"></button></div>
+<button class="ghost" id="cancelQ" data-t="cancel"></button>
+</div>
+</div></section>
+
+<section class="screen" id="s-chat"><div class="app">
+<div class="chat">
+<div class="topbar">
+<div class="pinfo"><b id="pTitle">Stranger</b><span id="pSub"></span></div>
+<button class="skip" id="nextBtn" data-t="skip"></button>
+</div>
+<div class="ice">
+<p id="iceText">…</p>
+<button id="newIce">New</button>
+</div>
+<div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="Chat messages"><div class="typing" id="typing"><i></i><i></i><i></i></div></div>
+<div class="gprompt" id="gPrompt"></div>
+<div class="gprompt" id="pPrompt"></div>
+<div class="card games" id="gPanel">
+<div class="gtabs">
+<button class="gtab on" data-g="wyr"> Would You Rather</button>
+<button class="gtab" data-g="rps"> Rock Paper Scissors</button>
+<button class="gtab" data-g="number"> Secret Number</button>
+</div>
+<div class="gbody" id="gbody"></div>
+</div>
+<input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
+<form class="composer" id="composer">
+<input id="mInput" name="message" maxlength="10000" autocomplete="off" enterkeyhint="send" aria-label="Message">
+<button class="send" type="submit" aria-label="Send">↑</button>
+</form>
+<div class="menuwrap"><button id="menuBtn" aria-haspopup="true">Menu</button>
+<div class="actions" id="menuPanel">
+<button id="photoBtn"></button>
+<button id="gBtn" data-t="games"></button>
+<button id="socBtn" data-t="social"></button>
+<button id="blockBtn" data-t="block"></button>
+</div></div>
+</div>
+</div></section>
+</main>
+
+<aside id="adSlot" aria-label="Advertisement"><div class="adtop"><span class="adlabel">Ad</span><button id="adClose" type="button" aria-label="Close ad">×</button></div><div id="adBody"></div></aside>
+<div class="back" id="infoModal"><div class="modal" style="text-align:start">
+<h3 id="infoTitle"></h3><p id="infoText"></p>
+<button class="ghost" id="infoClose" style="width:100%">Close</button>
+</div></div>
+<div class="back" id="endModal"><div class="modal">
+<h3 id="endTitle"></h3>
+<p data-t="endedText"></p>
+<div class="bar"><i id="againBar"></i></div>
+<div class="row">
+<button class="btn cta" id="againBtn" data-t="again"></button>
+<button class="ghost" id="endNext" data-t="next"></button>
+</div>
+<button class="linkbtn" id="endHome" data-t="home"></button>
+<p class="note" id="againHint"></p>
+</div></div>
+<div class="back" id="socModal"><div class="modal">
+<h3> Social Swap</h3>
+<p id="socText"></p>
+<select id="socPlat" aria-label="Social platform"><option>Instagram</option><option>X (Twitter)</option><option>Telegram</option><option>Discord</option><option>Snapchat</option><option>Other</option></select>
+<input type="text" id="socHandle" name="social-handle" maxlength="60" autocomplete="off" dir="ltr" placeholder="@yourhandle" aria-label="Your social handle">
+<div class="row"><button class="ghost" id="socCancel">Not now</button><button class="btn cta" id="socSend">Offer swap</button></div>
+</div></div>
+<div class="back" id="cfModal"><div class="modal">
+<h3 id="cfTitle"></h3><p id="cfText"></p>
+<div class="row"><button class="ghost" id="cfNo" data-t="cancel"></button><button class="btn cta" id="cfYes"></button></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const safeParse=(v,d)=>{try{const p=JSON.parse(v);return p&&typeof p==='object'?p:d}catch(e){return d}};
+/* ---------------- UI languages (main strings; native review before launch) ---------------- */
+const UI_LANGS=[['en',' English'],['hi','हिन्दी'],['hinglish','Hinglish'],['es','Español'],['pt','Português'],['fr','Français'],['ar','العربية'],['tr','Türkçe'],['ru','Русский'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['zh','中文'],['bn','বাংলা'],['ur','اردو']];
+const K='headline sub online gate start prefs invite passport language vibe interests country region rAny rSame rDiff prefNote queueTitle queueNote position cancel copy skip ice placeholder games social block ended endedText again next home againHint inviteBanner joinPrivate add tagPh passNote noStamps prefMatch anyMatch anon'.split(' ');
+const I={
+en:"Say hello to someone new.|Anonymous text chat with one person, somewhere in the world. No sign-up. Messages are not stored.|{n} online|By tapping Start you confirm you are 18+ and agree to the rules.|Start chatting|Preferences|Invite link|Passport|Chat language|Vibe|Interests · up to 3|I'm from|Meet people|Anywhere in the world|Same region|Different country|Free. No match in ~15 seconds? We match you with anyone.|Finding someone…||Position|Cancel|Copy|Skip ›|Icebreaker · for both of you|Say hello…| Games| Social swap| Block|Chat ended|The conversation is gone — nothing was saved. Same stranger again?| Chat again|Next stranger →|Back home|Chat again works only if both of you tap within 25 seconds.| You have a private invite. Confirm 18+ and start — anonymous chat with that person only.|Join private chat →|Add|Add your own tag…|Countries you've met, your streak and milestones — stored only in this browser, no account needed.|No stamps yet — your first hello is waiting.| Preference match| Anyone match|anonymous stranger",
+hi:"किसी नए इंसान को हैलो कहें।|किसी नए इंसान से गुमनाम वन-टू-वन टेक्स्ट चैट — साझा आइसब्रेकर, मिनी-गेम्स, बिना साइन-अप। संदेश कभी सेव नहीं होते।|दुनिया भर में {n} ऑनलाइन|Start दबाकर आप पुष्टि करते हैं कि आप 18+ हैं और नियमों से सहमत हैं।|चैट शुरू करें →|पसंद (वैकल्पिक)|निजी इनवाइट लिंक|वर्ल्ड पासपोर्ट|चैट भाषा|मूड|रुचियाँ · अधिकतम 3|मैं यहाँ से हूँ|लोगों से मिलें|दुनिया में कहीं भी|एक ही क्षेत्र|अलग देश|पसंद हमेशा मुफ़्त है। ~15 सेकंड में न मिले तो किसी से भी मैच — लंबा इंतज़ार नहीं।|आपका अजनबी ढूँढ रहे हैं…|पहले आपकी पसंद आज़मा रहे हैं।|स्थिति|रद्द करें|कॉपी|छोड़ें ›|आइसब्रेकर · आप दोनों के लिए|हैलो कहें…| गेम्स| सोशल स्वैप| ब्लॉक|चैट समाप्त|बातचीत जा चुकी है — कुछ भी सेव नहीं हुआ। वही अजनबी फिर से?| फिर चैट करें|अगला अजनबी →|होम पर वापस|फिर चैट तभी चलेगी जब दोनों 25 सेकंड में दबाएँ।| आपको निजी इनवाइट मिला है। 18+ की पुष्टि करें और शुरू करें — सिर्फ़ उसी से गुमनाम चैट।|निजी चैट से जुड़ें →|जोड़ें|अपना टैग जोड़ें…|आप जिन देशों से मिले, आपकी स्ट्रीक और उपलब्धियाँ — सिर्फ़ इस ब्राउज़र में, खाता नहीं चाहिए।|अभी कोई स्टैम्प नहीं — पहला हैलो बाकी है।| पसंद मैच| कोई भी मैच|गुमनाम अजनबी",
+hinglish:"Kisi naye insaan ko hello bolo.|Kisi naye insaan se anonymous one-to-one text chat — shared icebreaker, mini-games, bina sign-up. Messages kabhi save nahi hote.|Duniya bhar me {n} online|Start dabakar tum confirm karte ho ki tum 18+ ho aur rules se agree ho.|Chat shuru karo →|Pasand (optional)|Private invite link|World Passport|Chat language|Vibe|Interests · zyada se zyada 3|Main yahan se hoon|Logon se milo|Duniya me kahin bhi|Ek hi region|Alag desh|Pasand hamesha free hai. ~15 second me na mile to kisi se bhi match — lamba wait nahi.|Tumhara ajnabi dhoondh rahe hain…|Pehle tumhari pasand try kar rahe hain.|Position|Cancel|Copy|Skip ›|Icebreaker · dono ke liye|Hello bolo…| Games| Social swap| Block|Chat khatam|Baatcheet gayi — kuch save nahi hua. Wahi ajnabi dobara?| Dobara chat|Agla ajnabi →|Home par wapas|Dobara chat tabhi chalegi jab dono 25 second me dabayein.| Private invite mila hai. 18+ confirm karke shuru karo — sirf usi se anonymous chat.|Private chat join karo →|Add|Apna tag jodo…|Jin deshon se mile, streak aur milestones — sirf is browser me, account nahi chahiye.|Abhi koi stamp nahi — pehla hello baaki hai.| Pasand match| Koi bhi match|anonymous ajnabi",
+es:"Di hola a alguien nuevo.|Chat de texto anónimo uno a uno con alguien nuevo: una pregunta compartida, minijuegos y sin registro. Los mensajes nunca se guardan.|{n} en línea en todo el mundo|Al tocar Empezar confirmas que tienes 18+ y aceptas las reglas.|Empezar a chatear →|Preferencias (opcional)|Enlace de invitación privado|Pasaporte Mundial|Idioma del chat|Ambiente|Intereses · hasta 3|Soy de|Conocer gente|En cualquier parte del mundo|Misma región|País diferente|Las preferencias son siempre gratis. ¿Sin coincidencia en ~15 segundos? Te emparejamos con cualquiera.|Buscando a tu desconocido…|Probando primero tus preferencias.|Posición|Cancelar|Copiar|Saltar ›|Pregunta inicial · para ambos|Di hola…| Juegos| Intercambio social| Bloquear|Chat terminado|La conversación se fue: nada se guardó. ¿El mismo desconocido otra vez?| Chatear otra vez|Siguiente desconocido →|Volver al inicio|Solo funciona si ambos tocan en 25 segundos.| Tienes una invitación privada. Confirma 18+ y empieza: chat anónimo solo con esa persona.|Unirse al chat privado →|Añadir|Añade tu etiqueta…|Países que conociste, tu racha y logros: solo en este navegador, sin cuenta.|Aún sin sellos: tu primer hola te espera.| Coincidencia preferida| Coincidencia libre|desconocido anónimo",
+pt:"Diga olá para alguém novo.|Chat de texto anônimo um a um com alguém novo — uma pergunta compartilhada, minijogos e sem cadastro. As mensagens nunca são salvas.|{n} online no mundo todo|Ao tocar em Começar, você confirma que tem 18+ e aceita as regras.|Começar a conversar →|Preferências (opcional)|Link de convite privado|Passaporte Mundial|Idioma do chat|Clima|Interesses · até 3|Sou de|Conhecer pessoas|Em qualquer lugar do mundo|Mesma região|País diferente|Preferências são sempre grátis. Sem par em ~15 segundos? Conectamos você com qualquer pessoa.|Procurando seu desconhecido…|Tentando suas preferências primeiro.|Posição|Cancelar|Copiar|Pular ›|Quebra-gelo · para vocês dois|Diga olá…| Jogos| Troca social| Bloquear|Chat encerrado|A conversa se foi — nada foi salvo. O mesmo desconhecido de novo?| Conversar de novo|Próximo desconhecido →|Voltar ao início|Só funciona se os dois tocarem em 25 segundos.| Você tem um convite privado. Confirme 18+ e comece — chat anônimo só com essa pessoa.|Entrar no chat privado →|Adicionar|Adicione sua tag…|Países que você conheceu, sua sequência e conquistas — só neste navegador, sem conta.|Nenhum carimbo ainda — seu primeiro olá espera.| Par preferido| Par livre|desconhecido anônimo",
+fr:"Dites bonjour à quelqu'un de nouveau.|Discussion texte anonyme en tête-à-tête avec quelqu'un de nouveau — une question partagée, des mini-jeux, sans inscription. Les messages ne sont jamais conservés.|{n} en ligne dans le monde|En touchant Commencer, vous confirmez avoir 18+ et accepter les règles.|Commencer à discuter →|Préférences (optionnel)|Lien d'invitation privé|Passeport Mondial|Langue du chat|Ambiance|Centres d'intérêt · 3 max|Je viens de|Rencontrer des gens|Partout dans le monde|Même région|Pays différent|Les préférences sont toujours gratuites. Pas de match en ~15 secondes ? On vous connecte avec quelqu'un d'autre.|Recherche de votre inconnu…|Vos préférences d'abord.|Position|Annuler|Copier|Passer ›|Brise-glace · pour vous deux|Dites bonjour…| Jeux| Échange social| Bloquer|Discussion terminée|La conversation a disparu — rien n'a été conservé. Le même inconnu encore ?| Rediscuter|Inconnu suivant →|Retour à l'accueil|Fonctionne seulement si vous touchez tous les deux en 25 secondes.| Vous avez une invitation privée. Confirmez 18+ et commencez — chat anonyme avec cette personne uniquement.|Rejoindre le chat privé →|Ajouter|Ajoutez votre tag…|Pays rencontrés, série et réussites — uniquement dans ce navigateur, sans compte.|Aucun tampon pour l'instant — votre premier bonjour vous attend.| Match préféré| Match libre|inconnu anonyme",
+ar:"قل مرحباً لشخص جديد.|دردشة نصية مجهولة فردية مع شخص جديد — سؤال مشترك وألعاب صغيرة وبدون تسجيل. لا تُحفظ الرسائل أبداً.|{n} متصل حول العالم|بالضغط على ابدأ تؤكد أن عمرك 18+ وأنك توافق على القواعد.|ابدأ الدردشة ←|التفضيلات (اختياري)|رابط دعوة خاص|جواز السفر العالمي|لغة الدردشة|الأجواء|الاهتمامات · حتى 3|أنا من|قابل أشخاصاً|في أي مكان في العالم|نفس المنطقة|بلد مختلف|التفضيلات مجانية دائماً. لا تطابق خلال ~15 ثانية؟ نوصلك بأي شخص.|جارٍ البحث عن الغريب…|نجرب تفضيلاتك أولاً.|الترتيب|إلغاء|نسخ|تخطي ‹|سؤال البداية · لكليكما|قل مرحباً…| الألعاب| تبادل الحسابات| حظر|انتهت الدردشة|اختفت المحادثة — لم يُحفظ شيء. نفس الغريب مرة أخرى؟| الدردشة مجدداً|الغريب التالي ←|العودة للرئيسية|يعمل فقط إذا ضغط كلاكما خلال 25 ثانية.| لديك دعوة خاصة. أكّد 18+ وابدأ — دردشة مجهولة مع هذا الشخص فقط.|انضم للدردشة الخاصة ←|إضافة|أضف وسمك…|البلدان التي قابلتها وسلسلتك وإنجازاتك — في هذا المتصفح فقط، بدون حساب.|لا أختام بعد — أول مرحباً بانتظارك.| تطابق مفضل| تطابق حر|غريب مجهول",
+tr:"Yeni birine merhaba de.|Yeni biriyle anonim bire bir yazılı sohbet — ortak bir soru, mini oyunlar, kayıt yok. Mesajlar asla saklanmaz.|Dünya çapında {n} çevrimiçi|Başla'ya dokunarak 18 yaşından büyük olduğunu ve kuralları kabul ettiğini onaylarsın.|Sohbete başla →|Tercihler (isteğe bağlı)|Özel davet bağlantısı|Dünya Pasaportu|Sohbet dili|Hava|İlgi alanları · en fazla 3|Ben şuradanım|İnsanlarla tanış|Dünyanın her yerinde|Aynı bölge|Farklı ülke|Tercihler her zaman ücretsiz. ~15 saniyede eşleşme yok mu? Seni biriyle eşleştiririz.|Yabancın aranıyor…|Önce tercihlerin deneniyor.|Sıra|İptal|Kopyala|Geç ›|Tanışma sorusu · ikiniz için|Merhaba de…| Oyunlar| Sosyal takas| Engelle|Sohbet bitti|Konuşma gitti — hiçbir şey saklanmadı. Aynı yabancıyla tekrar?| Tekrar sohbet|Sonraki yabancı →|Ana sayfaya dön|Yalnızca ikiniz de 25 saniye içinde dokunursanız çalışır.| Özel davetin var. 18+ onayla ve başla — yalnızca o kişiyle anonim sohbet.|Özel sohbete katıl →|Ekle|Etiketini ekle…|Tanıştığın ülkeler, serin ve başarıların — yalnızca bu tarayıcıda, hesap gerekmez.|Henüz damga yok — ilk merhaban bekliyor.| Tercih eşleşmesi| Herhangi biri|anonim yabancı",
+ru:"Скажите привет новому человеку.|Анонимный текстовый чат один на один с новым человеком — общий вопрос, мини-игры, без регистрации. Сообщения никогда не сохраняются.|{n} онлайн по всему миру|Нажимая «Начать», вы подтверждаете, что вам 18+ и вы согласны с правилами.|Начать чат →|Предпочтения (необязательно)|Частная ссылка-приглашение|Мировой паспорт|Язык чата|Настроение|Интересы · до 3|Я из|Знакомиться|В любой точке мира|Тот же регион|Другая страна|Предпочтения всегда бесплатны. Нет пары за ~15 секунд? Соединим с кем-нибудь.|Ищем вашего незнакомца…|Сначала пробуем ваши предпочтения.|Позиция|Отмена|Копировать|Пропустить ›|Вопрос для знакомства · для вас обоих|Скажите привет…| Игры| Обмен соцсетями| Заблокировать|Чат завершён|Разговор исчез — ничего не сохранено. Тот же незнакомец снова?| Чат снова|Следующий незнакомец →|На главную|Работает, только если оба нажмут за 25 секунд.| У вас частное приглашение. Подтвердите 18+ и начните — анонимный чат только с этим человеком.|Войти в частный чат →|Добавить|Добавьте свой тег…|Страны, серия и достижения — только в этом браузере, без аккаунта.|Пока нет штампов — ваше первое «привет» ждёт.| Предпочтительная пара| Любая пара|анонимный незнакомец",
+id:"Ucapkan halo ke orang baru.|Chat teks anonim satu lawan satu dengan orang baru — pertanyaan bersama, mini-game, tanpa daftar. Pesan tidak pernah disimpan.|{n} online di seluruh dunia|Dengan mengetuk Mulai, kamu mengonfirmasi berusia 18+ dan setuju dengan aturannya.|Mulai chat →|Preferensi (opsional)|Link undangan pribadi|Paspor Dunia|Bahasa chat|Suasana|Minat · maks 3|Saya dari|Bertemu orang|Di mana pun di dunia|Wilayah yang sama|Negara berbeda|Preferensi selalu gratis. Tidak ada pasangan dalam ~15 detik? Kami pasangkan dengan siapa pun.|Mencari orang asingmu…|Mencoba preferensimu dulu.|Posisi|Batal|Salin|Lewati ›|Pertanyaan pembuka · untuk kalian berdua|Ucapkan halo…| Game| Tukar sosial| Blokir|Chat berakhir|Percakapan hilang — tidak ada yang disimpan. Orang yang sama lagi?| Chat lagi|Orang asing berikutnya →|Kembali ke beranda|Hanya berfungsi jika kalian berdua menekan dalam 25 detik.| Kamu punya undangan pribadi. Konfirmasi 18+ dan mulai — chat anonim hanya dengan orang itu.|Gabung chat pribadi →|Tambah|Tambahkan tagmu…|Negara yang kamu temui, streak dan pencapaian — hanya di browser ini, tanpa akun.|Belum ada stempel — halo pertamamu menunggu.| Pasangan preferensi| Pasangan bebas|orang asing anonim",
+ms:"Ucap hai kepada orang baharu.|Sembang teks tanpa nama satu lawan satu dengan orang baharu — soalan bersama, permainan mini, tanpa daftar. Mesej tidak pernah disimpan.|{n} dalam talian di seluruh dunia|Dengan mengetik Mula, anda mengesahkan anda 18+ dan bersetuju dengan peraturan.|Mula sembang →|Keutamaan (pilihan)|Pautan jemputan peribadi|Pasport Dunia|Bahasa sembang|Suasana|Minat · maks 3|Saya dari|Jumpa orang|Di mana-mana di dunia|Wilayah sama|Negara berbeza|Keutamaan sentiasa percuma. Tiada pasangan dalam ~15 saat? Kami padankan dengan sesiapa.|Mencari orang asing anda…|Mencuba keutamaan anda dahulu.|Kedudukan|Batal|Salin|Langkau ›|Soalan pembuka · untuk anda berdua|Ucap hai…| Permainan| Tukar sosial| Sekat|Sembang tamat|Perbualan hilang — tiada apa disimpan. Orang yang sama lagi?| Sembang lagi|Orang asing seterusnya →|Kembali ke utama|Hanya berfungsi jika kedua-dua menekan dalam 25 saat.| Anda ada jemputan peribadi. Sahkan 18+ dan mula — sembang tanpa nama dengan orang itu sahaja.|Sertai sembang peribadi →|Tambah|Tambah tag anda…|Negara yang anda jumpa, rentetan dan pencapaian — dalam pelayar ini sahaja, tanpa akaun.|Belum ada setem — hai pertama anda menanti.| Padanan keutamaan| Padanan bebas|orang asing tanpa nama",
+zh:"和新朋友打个招呼。|与新朋友匿名一对一文字聊天——共同话题、小游戏、无需注册。消息永不保存。|全球 {n} 人在线|点击开始即表示你确认已满18岁并同意规则。|开始聊天 →|偏好（可选）|私人邀请链接|世界护照|聊天语言|氛围|兴趣 · 最多3个|我来自|认识新朋友|世界任何地方|同一地区|不同国家|偏好始终免费。约15秒内没有合适的人？我们会为你匹配任何人。|正在寻找你的陌生人…|先尝试你的偏好。|位置|取消|复制|跳过 ›|破冰问题 · 你们共同的话题|打个招呼…| 游戏| 交换社交账号| 拉黑|聊天结束|对话已消失——什么都没有保存。再和同一个人聊吗？| 再次聊天|下一个陌生人 →|返回首页|只有你们都在25秒内点击才有效。| 你收到了私人邀请。确认18+并开始——只与那个人匿名聊天。|加入私人聊天 →|添加|添加你的标签…|你遇到的国家、连续天数和成就——只保存在此浏览器中，无需账号。|还没有印章——你的第一声问候在等你。| 偏好匹配| 随机匹配|匿名陌生人",
+bn:"নতুন কারোকে হ্যালো বলুন।|নতুন কারো সঙ্গে বেনামে এক-এক টেক্সট চ্যাট — যৌথ প্রশ্ন, মিনি-গেম, সাইন-আপ ছাড়াই। বার্তা কখনো সংরক্ষণ হয় না।|বিশ্বজুড়ে {n} অনলাইন|Start চাপ দিয়ে আপনি নিশ্চিত করছেন যে আপনার বয়স 18+ এবং আপনি নিয়মে সম্মত।|চ্যাট শুরু করুন →|পছন্দ (ঐচ্ছিক)|ব্যক্তিগত আমন্ত্রণ লিংক|ওয়ার্ল্ড পাসপোর্ট|চ্যাটের ভাষা|মেজাজ|আগ্রহ · সর্বোচ্চ 3|আমি এখান থেকে|মানুষের সঙ্গে পরিচিত হন|বিশ্বের যেকোনো জায়গায়|একই অঞ্চল|আলাদা দেশ|পছন্দ সবসময় ফ্রি। ~15 সেকেন্ডে না মিললে যেকোনো কারো সঙ্গে ম্যাচ — দীর্ঘ অপেক্ষা নয়।|আপনার অপরিচিতকে খুঁজছি…|আগে আপনার পছন্দ চেষ্টা করছি।|অবস্থান|বাতিল|কপি|এড়িয়ে যান ›|আইসব্রেকার · আপনাদের দুজনের জন্য|হ্যালো বলুন…| গেমস| সোশ্যাল সোয়াপ| ব্লক|চ্যাট শেষ|কথোপকথন মুছে গেছে — কিছুই সংরক্ষণ হয়নি। একই অপরিচিত আবার?| আবার চ্যাট|পরবর্তী অপরিচিত →|হোমে ফিরুন|দুজনেই 25 সেকেন্ডের মধ্যে চাপলেই কাজ করবে।| ব্যক্তিগত আমন্ত্রণ পেয়েছেন। 18+ নিশ্চিত করে শুরু করুন — শুধু তার সঙ্গেই বেনাম চ্যাট।|ব্যক্তিগত চ্যাটে যোগ দিন →|যোগ করুন|নিজের ট্যাগ যোগ করুন…|যেসব দেশের মানুষের সঙ্গে দেখা, স্ট্রিক ও অর্জন — শুধু এই ব্রাউজারে, অ্যাকাউন্ট লাগবে না।|এখনো কোনো স্ট্যাম্প নেই — প্রথম হ্যালো বাকি।| পছন্দের ম্যাচ| যেকোনো ম্যাচ|বেনাম অপরিচিত",
+ur:"کسی نئے شخص کو ہیلو کہیں۔|کسی نئے شخص سے گمنام ون ٹو ون ٹیکسٹ چیٹ — مشترکہ سوال، منی گیمز، بغیر سائن اپ۔ پیغامات کبھی محفوظ نہیں ہوتے۔|دنیا بھر میں {n} آن لائن|Start دبا کر آپ تصدیق کرتے ہیں کہ آپ کی عمر 18+ ہے اور آپ قواعد سے متفق ہیں۔|چیٹ شروع کریں ←|ترجیحات (اختیاری)|نجی دعوت لنک|ورلڈ پاسپورٹ|چیٹ کی زبان|موڈ|دلچسپیاں · زیادہ سے زیادہ 3|میں یہاں سے ہوں|لوگوں سے ملیں|دنیا میں کہیں بھی|ایک ہی خطہ|الگ ملک|ترجیحات ہمیشہ مفت ہیں۔ ~15 سیکنڈ میں نہ ملے تو کسی سے بھی میچ — لمبا انتظار نہیں۔|آپ کا اجنبی تلاش کر رہے ہیں…|پہلے آپ کی ترجیحات آزما رہے ہیں۔|پوزیشن|منسوخ|کاپی|چھوڑیں ‹|آئس بریکر · آپ دونوں کے لیے|ہیلو کہیں…| گیمز| سوشل سویپ| بلاک|چیٹ ختم|گفتگو جا چکی ہے — کچھ محفوظ نہیں ہوا۔ وہی اجنبی دوبارہ؟| دوبارہ چیٹ|اگلا اجنبی ←|ہوم پر واپس|دوبارہ چیٹ تبھی چلے گی جب دونوں 25 سیکنڈ میں دبائیں۔| نجی دعوت ملی ہے۔ 18+ کی تصدیق کریں اور شروع کریں — صرف اسی سے گمنام چیٹ۔|نجی چیٹ میں شامل ہوں ←|شامل کریں|اپنا ٹیگ شامل کریں…|جن ملکوں سے ملے، اسٹریک اور کامیابیاں — صرف اس براؤزر میں، اکاؤنٹ نہیں چاہیے۔|ابھی کوئی اسٹیمپ نہیں — پہلا ہیلو باقی ہے۔| ترجیحی میچ| کوئی بھی میچ|گمنام اجنبی",
+};
+let uiLang=localStorage.getItem('ajnabi_ui')||'';
+if(!I[uiLang]){const nav=(navigator.language||'en').toLowerCase().split('-')[0];uiLang=I[nav]?nav:'en'}
+const STR=()=>I[uiLang].split('|');
+const t=k=>STR()[K.indexOf(k)]||k;
+/* ---------------- preferences & countries ---------------- */
+const CHAT_LANGS=['Any','English','Hindi','Hinglish','Spanish','Portuguese','French','Arabic','Turkish','Russian','Indonesian','Malay','Chinese','Bengali','Urdu','German','Japanese','Korean'];
+const UI_TO_CHAT={en:'English',hi:'Hindi',hinglish:'Hinglish',es:'Spanish',pt:'Portuguese',fr:'French',ar:'Arabic',tr:'Turkish',ru:'Russian',id:'Indonesian',ms:'Malay',zh:'Chinese',bn:'Bengali',ur:'Urdu'};
+const VIBES=['Any','Casual','Deep talk','Funny','Advice','Language practice'];
+const TAGS=['music','movies','travel','food','gaming','books','fitness','tech','memes','football','cricket','poetry'];
+const REGIONS={
+'South Asia':'AF BD BT IN MV NP PK LK',
+'Southeast Asia':'BN KH ID LA MM MY PH SG TH TL VN',
+'East Asia':'CN HK JP KP KR MN MO TW',
+'Middle East':'AE BH CY IL IQ IR JO KW LB OM PS QA SA SY TR YE',
+'Europe':'AD AL AM AT AZ BA BE BG BY CH CZ DE DK EE ES FI FR GB GE GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK',
+'North America':'CA US',
+'Latin America':'AG AR BB BO BR BS BZ CL CO CR CU DM DO EC GD GT GY HN HT JM KN LC MX NI PA PE PY SR SV TT UY VC VE',
+'Africa':'AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RW SC SD SL SN SO SS ST SZ TD TG TN TZ UG ZA ZM ZW',
+'Oceania':'AU FJ KI MH FM NR NZ PG PW SB TO TV VU WS'};
+/* Flags are local images, not emoji (Windows renders flag emoji as "JP"
+   letters). Only a code from REGIONS above can build a path, every such code
+   has a file under /flags/ (test-checked), and anything else is honestly
+   "Country not shared" with no image. A file that fails to load hides itself
+   — the country name beside it still says everything. */
+const KNOWN_COUNTRIES=new Set(Object.values(REGIONS).flatMap(v=>v.split(' ')));
+const flagCode=c=>KNOWN_COUNTRIES.has(c)?c:null;
+function flagTag(c,cls,lazy){const code=flagCode(c);if(!code)return '';
+return `<img class="flag-img ${cls||'flag-inline'}" src="/flags/${code.toLowerCase()}.webp" alt="${esc(cName(code))}" width="24" height="18" decoding="async"${lazy?' loading="lazy"':''}>`}
+document.addEventListener('error',e=>{const t=e.target;
+if(t&&t.tagName==='IMG'&&t.classList.contains('flag-img'))t.hidden=true},true);
+const FROM={en:["You're talking to someone from {c}",'Country not shared'],hi:['आप {c} के किसी व्यक्ति से बात कर रहे हैं','देश साझा नहीं किया गया'],hinglish:['Tum {c} ke kisi insaan se baat kar rahe ho','Country share nahi kiya gaya'],es:['Estás hablando con alguien de {c}','País no compartido'],pt:['Você está falando com alguém de {c}','País não compartilhado'],fr:['Vous parlez à quelqu\'un de {c}','Pays non partagé'],ar:['أنت تتحدث مع شخص من {c}','البلد غير مُشارك'],tr:['{c} ülkesinden biriyle konuşuyorsun','Ülke paylaşılmadı'],ru:['Вы общаетесь с человеком из страны: {c}','Страна не указана'],id:['Kamu ngobrol dengan seseorang dari {c}','Negara tidak dibagikan'],ms:['Anda berbual dengan seseorang dari {c}','Negara tidak dikongsi'],zh:['你正在和来自{c}的人聊天','未分享国家'],bn:['আপনি {c}-এর কারো সঙ্গে কথা বলছেন','দেশ জানানো হয়নি'],ur:['آپ {c} کے کسی شخص سے بات کر رہے ہیں','ملک ظاہر نہیں کیا گیا']};
+const fromStr=()=>FROM[uiLang]||FROM.en;
+/* Games open only if both agree (2026-12-13): propose -> accept/decline. */
+const GAME_STR={
+en:['Stranger wants to play {g}','Play','No thanks','Waiting for them to accept {g}…','They passed — keep chatting.','No answer — keep chatting.','Ask to play','Opens only if they accept. Chat stays normal either way.','Play again — ask first','Give them a moment before asking again.','Game request cancelled.'],
+hi:['अजनबी {g} खेलना चाहता है','खेलें','नहीं, धन्यवाद','उनके {g} स्वीकार करने का इंतज़ार…','उन्होंने मना किया — चैट जारी रखें।','कोई जवाब नहीं — चैट जारी रखें।','खेलने को कहें','तभी खुलेगा जब वे स्वीकार करें। चैट सामान्य रहेगी।','फिर खेलें — पहले पूछें','फिर पूछने से पहले थोड़ा समय दें।','गेम अनुरोध रद्द हुआ।'],
+hinglish:['Stranger {g} khelna chahta hai','Khelo','Nahi, thanks','Unke {g} accept karne ka wait…','Unhone mana kiya — chat jaari rakho.','Koi jawab nahi — chat jaari rakho.','Khelne ko bolo','Tabhi khulega jab wo accept karein. Chat normal rahegi.','Phir khelo — pehle poochho','Phir poochhne se pehle thoda time do.','Game request cancel ho gayi.'],
+es:['El extraño quiere jugar a {g}','Jugar','No, gracias','Esperando que acepte {g}…','Pasó — sigan chateando.','Sin respuesta — sigan chateando.','Invitar a jugar','Solo se abre si acepta. El chat sigue normal.','Otra vez — pregunta primero','Dale un momento antes de preguntar de nuevo.','Invitación cancelada.'],
+pt:['O estranho quer jogar {g}','Jogar','Não, obrigado','Esperando aceitar {g}…','Passou — continue conversando.','Sem resposta — continue conversando.','Convidar para jogar','Só abre se aceitar. O chat continua normal.','De novo — pergunte primeiro','Dê um momento antes de perguntar de novo.','Convite cancelado.'],
+fr:['L\'inconnu veut jouer à {g}','Jouer','Non merci','En attente de son accord pour {g}…','Il a passé — continuez à discuter.','Pas de réponse — continuez à discuter.','Proposer de jouer','S\'ouvre seulement s\'il accepte. Le chat reste normal.','Rejouer — demandez d\'abord','Laissez-lui un moment avant de redemander.','Demande annulée.'],
+ar:['يريد الغريب لعب {g}','العب','لا شكراً','بانتظار قبوله {g}…','رفض — تابع المحادثة.','لا رد — تابع المحادثة.','ادعُ للعب','يُفتح فقط إذا قبل. المحادثة تبقى عادية.','العب مجدداً — اسأل أولاً','امنحه لحظة قبل السؤال مجدداً.','أُلغي طلب اللعب.'],
+tr:['Yabancı {g} oynamak istiyor','Oyna','Hayır, teşekkürler','{g} kabul etmesi bekleniyor…','Pas dedi — sohbete devam.','Cevap yok — sohbete devam.','Oynamaya davet et','Sadece kabul ederse açılır. Sohbet normal kalır.','Tekrar oyna — önce sor','Tekrar sormadan önce biraz bekle.','Oyun isteği iptal edildi.'],
+ru:['Собеседник хочет сыграть в {g}','Играть','Нет, спасибо','Ждём согласия на {g}…','Отказался — продолжайте общение.','Нет ответа — продолжайте общение.','Предложить игру','Откроется только с его согласия. Чат остаётся обычным.','Ещё раз — сначала спросите','Дайте ему немного времени.','Запрос отменён.'],
+id:['Orang asing ingin main {g}','Main','Tidak, terima kasih','Menunggu dia menerima {g}…','Dia melewatkan — lanjut ngobrol.','Tidak ada jawaban — lanjut ngobrol.','Ajak main','Hanya terbuka jika dia menerima. Chat tetap normal.','Main lagi — tanya dulu','Beri dia waktu sebelum bertanya lagi.','Permintaan dibatalkan.'],
+ms:['Orang asing mahu main {g}','Main','Tidak, terima kasih','Menunggu dia menerima {g}…','Dia menolak — terus berbual.','Tiada jawapan — terus berbual.','Ajak main','Hanya dibuka jika dia menerima. Chat kekal biasa.','Main lagi — tanya dahulu','Beri dia masa sebelum bertanya lagi.','Permintaan dibatalkan.'],
+zh:['对方想玩{g}','玩','不用了，谢谢','等待对方接受{g}…','对方婉拒了——继续聊天吧。','没有回应——继续聊天吧。','邀请一起玩','只有对方接受才会打开。聊天照常。','再来一局——先问一下','等一会儿再邀请吧。','游戏邀请已取消。'],
+bn:['অপরিচিতজন {g} খেলতে চায়','খেলুন','না, ধন্যবাদ','তাঁর {g} গ্রহণের অপেক্ষা…','তিনি এড়িয়ে গেলেন — চ্যাট চলুক।','সাড়া নেই — চ্যাট চলুক।','খেলতে বলুন','তিনি গ্রহণ করলেই খুলবে। চ্যাট স্বাভাবিক থাকবে।','আবার খেলুন — আগে জিজ্ঞেস করুন','আবার জিজ্ঞেস করার আগে একটু সময় দিন।','গেমের অনুরোধ বাতিল হয়েছে।'],
+ur:['اجنبی {g} کھیلنا چاہتا ہے','کھیلیں','نہیں، شکریہ','ان کے {g} قبول کرنے کا انتظار…','انہوں نے انکار کیا — چیٹ جاری رکھیں۔','کوئی جواب نہیں — چیٹ جاری رکھیں۔','کھیلنے کو کہیں','تبھی کھلے گا جب وہ قبول کریں۔ چیٹ معمول کی رہے گی۔','پھر کھیلیں — پہلے پوچھیں','پھر پوچھنے سے پہلے تھوڑا وقت دیں۔','گیم کی درخواست منسوخ ہو گئی۔']};
+const gs=()=>GAME_STR[uiLang]||GAME_STR.en;
+/* Local-only history + free-speech copy (14 UI languages; native review before launch).
+   [history,note,empty,export,deleteAll,saveToggle,you,stranger,messages,sub,gate,ended,back,delete] */
+const HIST_STR={"en": ["History", "Chats delete themselves when they end — from our server (never stored there) and from this device. Only if you turn on “Keep chats on this device” below is a copy saved in this browser. The other person may keep their own copy.", "No saved chats yet.", "Export .txt", "Delete all history", "Keep chats on this device (off = auto-delete)", "You", "Stranger", "messages", "Anonymous text chat with one person, somewhere in the world. No sign-up. Your history stays only on this device.", "I'm 18+. Adults can speak freely here, including strong language. I can Skip or Block anytime. No minors, nothing illegal, no threats, no doxxing others.", "Chat ended and deleted. Same stranger again?", "Back", "Delete"], "hi": ["इतिहास", "चैट खत्म होते ही खुद हट जाती है — हमारे सर्वर से (वहाँ कभी सहेजी ही नहीं जाती) और इस डिवाइस से भी। नीचे “चैट इस डिवाइस पर रखें” चालू करेंगे तभी एक प्रति इस ब्राउज़र में सहेजी जाएगी। दूसरे व्यक्ति के पास उसकी अपनी प्रति हो सकती है।", "अभी कोई सहेजी चैट नहीं है।", ".txt निर्यात करें", "सारा इतिहास हटाएँ", "चैट इस डिवाइस पर रखें (बंद = अपने आप हटेगी)", "आप", "अजनबी", "संदेश", "किसी नए इंसान से गुमनाम वन-टू-वन टेक्स्ट चैट। साइन-अप नहीं। आपका इतिहास केवल इसी डिवाइस पर रहता है।", "मैं 18+ हूँ। वयस्क यहाँ खुलकर बोल सकते हैं, कड़ी भाषा समेत। मैं कभी भी Skip या Block कर सकता हूँ। नाबालिग नहीं, कुछ गैरकानूनी नहीं, धमकी नहीं, दूसरों की निजी जानकारी नहीं।", "चैट खत्म और हट गई। वही अजनबी फिर से?", "वापस", "हटाएँ"], "hinglish": ["History", "Chat khatam hote hi khud delete ho jati hai — hamare server se (wahan kabhi save hi nahi hoti) aur is device se bhi. Neeche “Keep chats on this device” on karoge tabhi ek copy is browser me save hogi. Dusre bande ke paas uski apni copy ho sakti hai.", "Abhi koi saved chat nahi hai.", "Export .txt", "Saari history delete karo", "Keep chats on this device (off = auto-delete)", "Tum", "Stranger", "messages", "Kisi naye insaan se anonymous one-to-one text chat. Sign-up nahi. Tumhari history sirf isi device par rehti hai.", "Main 18+ hoon. Adults yahan khul ke bol sakte hain, gaali-galoch samet. Main kabhi bhi Skip ya Block kar sakta hoon. Minors nahi, kuch illegal nahi, dhamki nahi, dusron ki private jaankari nahi.", "Chat khatam aur delete ho gayi. Wahi stranger dobara?", "Wapas", "Delete"], "es": ["Historial", "Los chats se borran solos al terminar: de nuestro servidor (nunca se guardan allí) y de este dispositivo. Solo si activas «Guardar chats en este dispositivo» se guarda una copia en este navegador. La otra persona puede guardar la suya.", "Aún no hay chats guardados.", "Exportar .txt", "Borrar todo el historial", "Guardar chats en este dispositivo (apagado = se borran solos)", "Tú", "Extraño", "mensajes", "Chat de texto anónimo con una persona, en algún lugar del mundo. Sin registro. Tu historial se queda solo en este dispositivo.", "Tengo 18+. Los adultos pueden hablar libremente, incluido lenguaje fuerte. Puedo saltar o bloquear en cualquier momento. Sin menores, nada ilegal, sin amenazas, sin exponer datos de otros.", "Chat terminado y borrado. ¿El mismo extraño otra vez?", "Atrás", "Borrar"], "pt": ["Histórico", "As conversas se apagam sozinhas ao terminar — do nosso servidor (nunca são guardadas lá) e deste aparelho. Só se você ativar “Manter conversas neste aparelho” uma cópia fica neste navegador. A outra pessoa pode manter a dela.", "Ainda não há conversas salvas.", "Exportar .txt", "Apagar todo o histórico", "Manter conversas neste aparelho (desligado = apaga sozinho)", "Você", "Estranho", "mensagens", "Chat de texto anônimo com uma pessoa, em algum lugar do mundo. Sem cadastro. Seu histórico fica só neste aparelho.", "Tenho 18+. Adultos podem falar livremente, inclusive com linguagem forte. Posso pular ou bloquear a qualquer momento. Sem menores, nada ilegal, sem ameaças, sem expor dados de outros.", "Conversa encerrada e apagada. O mesmo estranho de novo?", "Voltar", "Apagar"], "fr": ["Historique", "Les discussions s'effacent d'elles-mêmes à la fin — de notre serveur (jamais conservées là) et de cet appareil. Une copie n'est gardée dans ce navigateur que si vous activez « Garder les discussions sur cet appareil ». L'autre personne peut garder la sienne.", "Aucune discussion enregistrée pour le moment.", "Exporter .txt", "Tout effacer", "Garder les discussions sur cet appareil (désactivé = effacement auto)", "Vous", "Inconnu", "messages", "Discussion texte anonyme avec une personne, quelque part dans le monde. Sans inscription. Votre historique reste uniquement sur cet appareil.", "J'ai 18+. Les adultes peuvent parler librement, y compris avec un langage cru. Je peux passer ou bloquer à tout moment. Aucun mineur, rien d'illégal, aucune menace, aucune divulgation des données d'autrui.", "Discussion terminée et effacée. Le même inconnu encore ?", "Retour", "Effacer"], "ar": ["السجل", "تُحذف المحادثات تلقائياً عند انتهائها — من خادمنا (لا تُحفظ هناك أبداً) ومن هذا الجهاز أيضاً. لا تُحفظ نسخة في هذا المتصفح إلا إذا فعّلت «الاحتفاظ بالمحادثات على هذا الجهاز» أدناه. قد يحتفظ الشخص الآخر بنسخته.", "لا توجد محادثات محفوظة بعد.", "تصدير .txt", "حذف كل السجل", "الاحتفاظ بالمحادثات على هذا الجهاز (إيقاف = حذف تلقائي)", "أنت", "غريب", "رسائل", "دردشة نصية مجهولة مع شخص واحد، في مكان ما من العالم. بدون تسجيل. يبقى سجلك على هذا الجهاز فقط.", "عمري 18+. يمكن للبالغين التحدث بحرية، بما في ذلك اللغة القوية. يمكنني التخطي أو الحظر في أي وقت. لا قاصرين، لا شيء غير قانوني، لا تهديدات، لا نشر بيانات الآخرين.", "انتهت المحادثة وحُذفت. نفس الغريب مرة أخرى؟", "رجوع", "حذف"], "tr": ["Geçmiş", "Sohbetler bitince kendiliğinden silinir — sunucumuzdan (orada hiç saklanmaz) ve bu cihazdan da. Yalnızca aşağıdaki “Sohbetleri bu cihazda tut” seçeneğini açarsan bir kopya bu tarayıcıda saklanır. Diğer kişi kendi kopyasını tutabilir.", "Henüz kayıtlı sohbet yok.", ".txt dışa aktar", "Tüm geçmişi sil", "Sohbetleri bu cihazda tut (kapalı = kendiliğinden silinir)", "Sen", "Yabancı", "mesaj", "Dünyanın bir yerinde bir kişiyle anonim yazılı sohbet. Kayıt yok. Geçmişin yalnızca bu cihazda kalır.", "18 yaşından büyüğüm. Yetişkinler burada küfür dahil özgürce konuşabilir. İstediğim an geçebilir veya engelleyebilirim. Reşit olmayan yok, yasa dışı hiçbir şey yok, tehdit yok, başkalarının bilgilerini ifşa etmek yok.", "Sohbet bitti ve silindi. Aynı yabancıyla tekrar mı?", "Geri", "Sil"], "ru": ["История", "Чаты удаляются сами при завершении — с нашего сервера (там они никогда не хранятся) и с этого устройства. Копия сохранится в этом браузере, только если вы включите «Хранить чаты на этом устройстве» ниже. У другого человека может остаться своя копия.", "Сохранённых чатов пока нет.", "Экспорт .txt", "Удалить всю историю", "Хранить чаты на этом устройстве (выкл = автоудаление)", "Вы", "Незнакомец", "сообщений", "Анонимный текстовый чат с одним человеком где-то в мире. Без регистрации. Ваша история остаётся только на этом устройстве.", "Мне 18+. Взрослые могут говорить свободно, включая крепкие выражения. Я могу пропустить или заблокировать в любой момент. Никаких несовершеннолетних, ничего незаконного, никаких угроз и раскрытия чужих данных.", "Чат завершён и удалён. Тот же незнакомец ещё раз?", "Назад", "Удалить"], "id": ["Riwayat", "Chat menghapus dirinya sendiri saat berakhir — dari server kami (tidak pernah disimpan di sana) dan dari perangkat ini. Salinan hanya tersimpan di browser ini jika kamu menyalakan “Simpan chat di perangkat ini” di bawah. Orang lain mungkin menyimpan salinannya sendiri.", "Belum ada chat tersimpan.", "Ekspor .txt", "Hapus semua riwayat", "Simpan chat di perangkat ini (mati = hapus otomatis)", "Kamu", "Orang asing", "pesan", "Chat teks anonim dengan satu orang, di suatu tempat di dunia. Tanpa daftar. Riwayatmu hanya ada di perangkat ini.", "Saya 18+. Orang dewasa boleh bicara bebas di sini, termasuk bahasa kasar. Saya bisa Lewati atau Blokir kapan saja. Tanpa anak di bawah umur, tanpa hal ilegal, tanpa ancaman, tanpa membocorkan data orang lain.", "Chat berakhir dan terhapus. Orang asing yang sama lagi?", "Kembali", "Hapus"], "ms": ["Sejarah", "Sembang memadam dirinya apabila tamat — daripada pelayan kami (tidak pernah disimpan di sana) dan daripada peranti ini. Salinan hanya disimpan dalam pelayar ini jika anda menghidupkan “Simpan sembang pada peranti ini” di bawah. Orang lain mungkin menyimpan salinannya sendiri.", "Belum ada sembang tersimpan.", "Eksport .txt", "Padam semua sejarah", "Simpan sembang pada peranti ini (mati = padam automatik)", "Anda", "Orang asing", "mesej", "Sembang teks tanpa nama dengan seorang, di suatu tempat di dunia. Tanpa daftar. Sejarah anda kekal hanya pada peranti ini.", "Saya 18+. Orang dewasa boleh bercakap bebas di sini, termasuk bahasa kasar. Saya boleh Langkau atau Sekat bila-bila masa. Tiada bawah umur, tiada yang menyalahi undang-undang, tiada ancaman, tiada pendedahan data orang lain.", "Sembang tamat dan dipadam. Orang asing yang sama lagi?", "Kembali", "Padam"], "zh": ["历史记录", "聊天结束时会自动删除——从我们的服务器（从不在那里保存）和这台设备上都是如此。只有打开下面的“在这台设备上保留聊天”，副本才会保存在这个浏览器中。对方可能保留他自己的副本。", "暂无保存的聊天。", "导出 .txt", "删除全部历史记录", "在这台设备上保留聊天（关闭=自动删除）", "你", "陌生人", "条消息", "与世界某处的一个人匿名文字聊天。无需注册。你的记录只留在这台设备上。", "我已满18岁。成年人在这里可以自由说话，包括粗话。我可以随时跳过或拉黑。禁止未成年人、违法内容、威胁和曝光他人隐私。", "聊天已结束并删除。再和同一个陌生人聊吗？", "返回", "删除"], "bn": ["ইতিহাস", "চ্যাট শেষ হলেই নিজে থেকে মুছে যায় — আমাদের সার্ভার থেকে (সেখানে কখনো সংরক্ষিতই হয় না) এবং এই ডিভাইস থেকেও। নিচে “চ্যাট এই ডিভাইসে রাখুন” চালু করলেই কেবল একটি কপি এই ব্রাউজারে থাকবে। অন্য ব্যক্তির কাছে তাঁর নিজের কপি থাকতে পারে।", "এখনো কোনো সংরক্ষিত চ্যাট নেই।", ".txt রপ্তানি করুন", "সব ইতিহাস মুছুন", "চ্যাট এই ডিভাইসে রাখুন (বন্ধ = নিজে থেকে মুছবে)", "আপনি", "অপরিচিত", "বার্তা", "পৃথিবীর কোথাও একজনের সঙ্গে বেনামে টেক্সট চ্যাট। সাইন-আপ নেই। আপনার ইতিহাস শুধু এই ডিভাইসেই থাকে।", "আমার বয়স 18+। প্রাপ্তবয়স্করা এখানে খোলামেলা কথা বলতে পারেন, কড়া ভাষাসহ। আমি যেকোনো সময় Skip বা Block করতে পারি। অপ্রাপ্তবয়স্ক নয়, বেআইনি কিছু নয়, হুমকি নয়, অন্যের ব্যক্তিগত তথ্য নয়।", "চ্যাট শেষ ও মুছে গেছে। একই অপরিচিতের সঙ্গে আবার?", "ফিরে যান", "মুছুন"], "ur": ["تاریخ", "چیٹس ختم ہوتے ہی خود حذف ہو جاتی ہیں — ہمارے سرور سے (وہاں کبھی محفوظ ہی نہیں ہوتیں) اور اس ڈیوائس سے بھی۔ نیچے ”چیٹس اس ڈیوائس پر رکھیں“ آن کریں گے تبھی ایک نقل اس براؤزر میں محفوظ ہوگی۔ دوسرے شخص کے پاس اس کی اپنی نقل ہو سکتی ہے۔", "ابھی کوئی محفوظ چیٹ نہیں ہے۔", ".txt برآمد کریں", "تمام تاریخ حذف کریں", "چیٹس اس ڈیوائس پر رکھیں (بند = خود حذف)", "آپ", "اجنبی", "پیغامات", "دنیا میں کہیں ایک شخص سے گمنام ٹیکسٹ چیٹ۔ سائن اپ نہیں۔ آپ کی تاریخ صرف اسی ڈیوائس پر رہتی ہے۔", "میری عمر 18+ ہے۔ بالغ یہاں کھل کر بات کر سکتے ہیں، سخت زبان سمیت۔ میں کسی بھی وقت Skip یا Block کر سکتا ہوں۔ نابالغ نہیں، غیر قانونی کچھ نہیں، دھمکی نہیں، دوسروں کی نجی معلومات نہیں۔", "چیٹ ختم اور حذف ہو گئی۔ وہی اجنبی دوبارہ؟", "واپس", "حذف کریں"]};
+const hs=()=>HIST_STR[uiLang]||HIST_STR.en;
+/* In-page notices, all 14 UI languages (native review before launch, same as
+   the rest). These were English-only browser alert() calls.
+   [gate,inviteExpired,sessionReplaced,close,waitingForThem] */
+const NOTICE_STR={
+en:["Confirm you're 18+ and agree to the rules first.",'This invite has expired or the host has left. Ask for a new link, or start a random chat.','This session was opened in another tab or window, so this tab was disconnected.','Close','Waiting for them…'],
+hi:['पहले पुष्टि करें कि आप 18+ हैं और नियमों से सहमत हैं।','यह इनवाइट ख़त्म हो गया है या होस्ट जा चुका है। नया लिंक माँगें, या कोई रैंडम चैट शुरू करें।','यह सेशन किसी दूसरे टैब या विंडो में खोला गया, इसलिए यह टैब डिस्कनेक्ट हो गया।','बंद करें','उनका इंतज़ार कर रहे हैं…'],
+hinglish:['Pehle confirm karo ki tum 18+ ho aur rules se agree ho.','Ye invite expire ho gaya hai ya host ja chuka hai. Naya link maango, ya random chat shuru karo.','Ye session kisi dusre tab ya window me khola gaya, isliye ye tab disconnect ho gaya.','Band karo','Unka wait kar rahe hain…'],
+es:['Primero confirma que tienes 18+ y aceptas las reglas.','Esta invitación caducó o el anfitrión se fue. Pide un enlace nuevo o empieza un chat al azar.','Esta sesión se abrió en otra pestaña o ventana, así que esta pestaña se desconectó.','Cerrar','Esperando su respuesta…'],
+pt:['Primeiro, confirme que você tem 18+ e aceita as regras.','Este convite expirou ou o anfitrião saiu. Peça um link novo ou comece um chat aleatório.','Esta sessão foi aberta em outra aba ou janela, então esta aba foi desconectada.','Fechar','Esperando a pessoa…'],
+fr:["Confirmez d'abord que vous avez 18+ et que vous acceptez les règles.","Cette invitation a expiré ou l'hôte est parti. Demandez un nouveau lien, ou lancez un chat au hasard.",'Cette session a été ouverte dans un autre onglet ou une autre fenêtre, donc cet onglet a été déconnecté.','Fermer','En attente de sa réponse…'],
+ar:['أكّد أولاً أن عمرك 18+ وأنك توافق على القواعد.','انتهت صلاحية هذه الدعوة أو غادر المضيف. اطلب رابطاً جديداً، أو ابدأ دردشة عشوائية.','فُتحت هذه الجلسة في علامة تبويب أو نافذة أخرى، لذلك قُطع اتصال علامة التبويب هذه.','إغلاق','بانتظار الرد…'],
+tr:['Önce 18 yaşından büyük olduğunu ve kuralları kabul ettiğini onayla.','Bu davetin süresi doldu veya ev sahibi ayrıldı. Yeni bir bağlantı iste ya da rastgele bir sohbet başlat.','Bu oturum başka bir sekmede veya pencerede açıldığı için bu sekmenin bağlantısı kesildi.','Kapat','Onun cevabı bekleniyor…'],
+ru:['Сначала подтвердите, что вам 18+ и вы согласны с правилами.','Это приглашение истекло или хозяин ушёл. Попросите новую ссылку или начните случайный чат.','Эта сессия была открыта в другой вкладке или окне, поэтому эта вкладка была отключена.','Закрыть','Ждём ответа…'],
+id:['Konfirmasi dulu bahwa kamu 18+ dan setuju dengan aturannya.','Undangan ini sudah kedaluwarsa atau tuan rumahnya sudah pergi. Minta link baru, atau mulai chat acak.','Sesi ini dibuka di tab atau jendela lain, jadi tab ini terputus.','Tutup','Menunggu dia…'],
+ms:['Sahkan dahulu bahawa anda 18+ dan bersetuju dengan peraturan.','Jemputan ini telah tamat tempoh atau tuan rumah telah pergi. Minta pautan baharu, atau mula sembang rawak.','Sesi ini dibuka dalam tab atau tetingkap lain, jadi tab ini terputus.','Tutup','Menunggu dia…'],
+zh:['请先确认你已满18岁并同意规则。','这个邀请已过期，或邀请你的人已经离开。你可以要一个新链接，或开始一次随机聊天。','这个会话已在另一个标签页或窗口中打开，所以这个标签页已断开。','关闭','等待对方…'],
+bn:['আগে নিশ্চিত করুন যে আপনার বয়স 18+ এবং আপনি নিয়মে সম্মত।','এই আমন্ত্রণের মেয়াদ শেষ হয়ে গেছে, অথবা হোস্ট চলে গেছেন। নতুন লিংক চান, বা র‍্যান্ডম চ্যাট শুরু করুন।','এই সেশন অন্য ট্যাব বা উইন্ডোতে খোলা হয়েছে, তাই এই ট্যাবের সংযোগ বিচ্ছিন্ন হয়েছে।','বন্ধ করুন','তাঁর অপেক্ষায়…'],
+ur:['پہلے تصدیق کریں کہ آپ کی عمر 18+ ہے اور آپ قواعد سے متفق ہیں۔','یہ دعوت ختم ہو گئی ہے یا میزبان جا چکا ہے۔ نیا لنک مانگیں، یا رینڈم چیٹ شروع کریں۔','یہ سیشن کسی دوسرے ٹیب یا ونڈو میں کھولا گیا، اس لیے یہ ٹیب منقطع ہو گیا۔','بند کریں','ان کے جواب کا انتظار…']};
+const ns=()=>NOTICE_STR[uiLang]||NOTICE_STR.en;
+/* One notice slot at the top of the start card: all three messages happen on,
+   or return you to, the home screen, so none of them can interrupt a chat.
+   The gate message points focus at the checkbox it describes; the other two
+   arrive after a screen change, so focus moves to the notice itself. */
+let curNotice=null,againWaiting=false;
+function renderNotice(){if(curNotice===null)return;
+$('noticeText').textContent=ns()[curNotice];
+$('noticeClose').setAttribute('aria-label',ns()[3])}
+function showNotice(i){
+curNotice=i;const n=$('notice');
+/* 18+ gate checkbox removed (one-tap Start): notice focus only */
+$('noticeText').textContent='';n.hidden=false;
+$('noticeClose').setAttribute('aria-label',ns()[3]);
+/* fill the role=alert text a frame after unhiding, or screen readers that
+   only watch visible live regions miss the change entirely */
+requestAnimationFrame(()=>{if(curNotice!==i)return;
+$('noticeText').textContent=ns()[i];n.focus()})}
+function hideNotice(){curNotice=null;$('notice').hidden=true;$('noticeText').textContent=''}
+$('noticeClose').onclick=()=>{hideNotice();
+$('startBtn').focus()};
+
+const GNAME={wyr:'Would You Rather',rps:'Rock Paper Scissors',number:'Secret Number'};
+/* The {c} slot sits in a different place in each of the 14 languages, so the
+   sentence is split around it and the flag image goes exactly where the
+   country name belongs. Returns HTML; addCountryMsg is its only caller and
+   nothing user-written ever passes through here. */
+function countryLine(c){const code=flagCode(c);if(!code)return esc(fromStr()[1]);
+const [a,b]=fromStr()[0].split('{c}');
+return esc(a||'')+flagTag(code,'flag-inline')+' '+esc(cName(code))+esc(b||'')}
+function cName(c){if(!flagCode(c))return fromStr()[1];try{return new Intl.DisplayNames([uiLang==='hinglish'?'en':uiLang],{type:'region'}).of(c)||c}catch(e){return c}}
+
+/* Country shown to the stranger: auto-detected by default so the partner
+   always sees a flag + country name. Guess = browser locale region
+   (en-IN, ja-JP) then time zone. It is pre-selected and changeable in
+   Preferences; "Don't share" is an explicit choice, never the default.
+   Live behind Cloudflare, the edge country overrides this server-side. */
+const COUNTRY_STR={
+en:["Don't share my country",'Stranger sees you are from {c}','Change','Country not shared with the stranger'],
+hi:['मेरा देश न दिखाएँ','अजनबी देखेगा कि आप {c} से हैं','बदलें','अजनबी को देश नहीं दिखाया जाएगा'],
+hinglish:['Mera country mat dikhao','Stranger dekhega tum {c} se ho','Change','Stranger ko country nahi dikhega'],
+es:['No compartir mi país','El extraño verá que eres de {c}','Cambiar','País no compartido con el extraño'],
+pt:['Não compartilhar meu país','O estranho verá que você é de {c}','Mudar','País não compartilhado com o estranho'],
+fr:['Ne pas partager mon pays',"L'inconnu verra que vous venez de {c}",'Changer',"Pays non partagé avec l'inconnu"],
+ar:['عدم مشاركة بلدي','سيرى الغريب أنك من {c}','تغيير','البلد غير مُشارك مع الغريب'],
+tr:['Ülkemi paylaşma','Yabancı {c} ülkesinden olduğunu görecek','Değiştir','Ülke yabancıyla paylaşılmıyor'],
+ru:['Не показывать мою страну','Собеседник увидит, что вы из страны: {c}','Изменить','Страна не показывается собеседнику'],
+id:['Jangan bagikan negaraku','Orang asing akan melihat kamu dari {c}','Ubah','Negara tidak dibagikan ke orang asing'],
+ms:['Jangan kongsi negara saya','Orang asing akan nampak anda dari {c}','Tukar','Negara tidak dikongsi dengan orang asing'],
+zh:['不分享我的国家','对方会看到你来自{c}','更改','不向对方分享国家'],
+bn:['আমার দেশ দেখাবেন না','অপরিচিতজন দেখবেন আপনি {c} থেকে','বদলান','অপরিচিতজনকে দেশ দেখানো হবে না'],
+ur:['میرا ملک نہ دکھائیں','اجنبی دیکھے گا کہ آپ {c} سے ہیں','بدلیں','اجنبی کو ملک نہیں دکھایا جائے گا']};
+const cs=()=>COUNTRY_STR[uiLang]||COUNTRY_STR.en;
+const TZ_COUNTRY={'Asia/Kolkata':'IN','Asia/Calcutta':'IN','Asia/Karachi':'PK','Asia/Dhaka':'BD','Asia/Kathmandu':'NP','Asia/Colombo':'LK','Asia/Dubai':'AE','Asia/Riyadh':'SA','Asia/Qatar':'QA','Asia/Kuwait':'KW','Asia/Tokyo':'JP','Asia/Seoul':'KR','Asia/Shanghai':'CN','Asia/Hong_Kong':'HK','Asia/Taipei':'TW','Asia/Singapore':'SG','Asia/Kuala_Lumpur':'MY','Asia/Jakarta':'ID','Asia/Bangkok':'TH','Asia/Manila':'PH','Asia/Ho_Chi_Minh':'VN','Asia/Tehran':'IR','Asia/Baghdad':'IQ','Asia/Jerusalem':'IL','Europe/London':'GB','Europe/Dublin':'IE','Europe/Paris':'FR','Europe/Berlin':'DE','Europe/Madrid':'ES','Europe/Rome':'IT','Europe/Amsterdam':'NL','Europe/Brussels':'BE','Europe/Zurich':'CH','Europe/Vienna':'AT','Europe/Warsaw':'PL','Europe/Prague':'CZ','Europe/Stockholm':'SE','Europe/Oslo':'NO','Europe/Copenhagen':'DK','Europe/Helsinki':'FI','Europe/Lisbon':'PT','Europe/Athens':'GR','Europe/Bucharest':'RO','Europe/Budapest':'HU','Europe/Istanbul':'TR','Europe/Kyiv':'UA','Europe/Kiev':'UA','Europe/Moscow':'RU','Africa/Cairo':'EG','Africa/Lagos':'NG','Africa/Nairobi':'KE','Africa/Johannesburg':'ZA','Africa/Casablanca':'MA','Africa/Algiers':'DZ','Africa/Accra':'GH','Africa/Addis_Ababa':'ET','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Phoenix':'US','America/Los_Angeles':'US','America/Anchorage':'US','Pacific/Honolulu':'US','America/Toronto':'CA','America/Vancouver':'CA','America/Montreal':'CA','America/Winnipeg':'CA','America/Mexico_City':'MX','America/Bogota':'CO','America/Lima':'PE','America/Santiago':'CL','America/Argentina/Buenos_Aires':'AR','America/Sao_Paulo':'BR','Australia/Sydney':'AU','Australia/Melbourne':'AU','Australia/Brisbane':'AU','Australia/Perth':'AU','Australia/Adelaide':'AU','Pacific/Auckland':'NZ'};
+function guessCountry(){
+/* Time zone first: it says where the device actually is. Locale second —
+   plenty of phones in India run en-US, and locale-first would call them
+   American. */
+try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+if(TZ_COUNTRY[tz])return TZ_COUNTRY[tz]}catch(e){}
+const langs=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language];
+for(const l of langs){const parts=String(l||'').split('-');
+for(let i=1;i<parts.length;i++){let c=parts[i].toUpperCase();if(c==='UK')c='GB';
+if(/^[A-Z]{2}$/.test(c)&&KNOWN_COUNTRIES.has(c))return c}}
+return null}
+function renderFromLine(){const el=$('fromLine');if(!el)return;
+const code=flagCode(prefs.country);
+el.innerHTML=(code?flagTag(code,'flag-inline')+'<span>'+esc(cs()[1].replace('{c}',''))+'<b>'+esc(cName(code))+'</b></span>'
+:'<span>'+esc(cs()[3])+'</span>')
++'<button type="button" id="fromChange">'+esc(cs()[2])+'</button>';
+$('fromChange').onclick=()=>{$('prPanel').classList.add('on');
+$('ppPanel').classList.remove('on');$('histPanel').classList.remove('on');$('country').focus()}}
+const saved=safeParse(localStorage.getItem('ajnabi_prefs'),null);
+const prefs=saved||{lang:UI_TO_CHAT[uiLang]||'Any',vibe:'Any',tags:[],country:guessCountry()||'XX',region:'anywhere'};
+/* Saved prefs from before auto-detect defaulted to XX without the user ever
+   choosing that — upgrade them to the guess. An explicit "Don't share"
+   (countrySet) is respected forever. */
+if(!prefs.countrySet&&!flagCode(prefs.country)){const g=guessCountry();if(g)prefs.country=g}
+if(!CHAT_LANGS.includes(prefs.lang))prefs.lang='Any';
+if(!Array.isArray(prefs.tags))prefs.tags=[];
+if(!prefs.region)prefs.region='anywhere';
+const savePrefs=()=>localStorage.setItem('ajnabi_prefs',JSON.stringify(prefs));
+const sendPrefs=()=>({...prefs,uiLang,tz:-new Date().getTimezoneOffset()});
+let clientId=sessionStorage.getItem('ajnabi_client')||null,es=null,onlineShown=0,onlineTarget=0;
+/* Persistent blocks: a random on-device id (localStorage) is hashed here;
+   only the hash leaves the device. Blocked strangers' blockKeys live on
+   this device and are presented as hashes at join, so a block survives
+   new sessions. Clearing site data / a new device evades it — anonymous
+   design, stated honestly in Privacy. */
+let partnerBlockKey=null;
+const blockedKeys=()=>{try{const a=JSON.parse(localStorage.getItem('msa_blocked_keys')||'[]');
+return Array.isArray(a)?a.filter(k=>/^[0-9a-f]{32}$/.test(k)).slice(-200):[]}catch(e){return[]}};
+function rememberBlock(){if(!partnerBlockKey)return;
+const a=blockedKeys();if(!a.includes(partnerBlockKey))a.push(partnerBlockKey);
+try{localStorage.setItem('msa_blocked_keys',JSON.stringify(a.slice(-200)))}catch(e){}}
+let deviceHashP=null;
+function deviceHash(){if(deviceHashP)return deviceHashP;
+deviceHashP=(async()=>{try{
+let id=localStorage.getItem('msa_device_id');
+if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());
+localStorage.setItem('msa_device_id',id)}
+const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('msa-device:'+id));
+return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')
+}catch(e){return null}})();return deviceHashP}
+let qTimer=null,qStart=0,curGame='wyr',gState={},endedTimer=null,socialIn=false,gProposal=null;
+function setOnline(n){onlineTarget=n;onlineShown=n;document.querySelectorAll('.onlineN').forEach(e=>e.textContent=t('online').replace('{n}',n.toLocaleString()))}
+function fillSelect(el,items,value,labelFn){el.innerHTML=items.map(v=>`<option value="${esc(v)}">${esc(labelFn?labelFn(v):v)}</option>`).join('');el.value=value}
+function renderPrefs(){
+fillSelect($('langSel'),CHAT_LANGS,prefs.lang,v=>v==='Any'?'Any language':v);
+fillSelect($('vibeSel'),VIBES,prefs.vibe,v=>v==='Any'?'Any vibe':v);
+fillSelect($('regionSel'),['anywhere','same-region','different-country'],prefs.region,
+v=>({anywhere:t('rAny'),'same-region':t('rSame'),'different-country':t('rDiff')}[v]));
+/* No flags in the dropdown: a native <select> cannot show images, and flag
+   emoji is bare letters on Windows. Names alone read cleaner everywhere. */
+$('country').innerHTML='<option value="XX">'+esc(cs()[0])+'</option>'+Object.entries(REGIONS).map(([r,codes])=>
+`<optgroup label="${esc(r)}">${codes.split(' ').map(c=>`<option value="${c}">${esc(cName(c))}</option>`).join('')}</optgroup>`).join('');
+$('country').value=prefs.country;
+renderTags();renderFromLine();
+}
+function renderTags(){const el=$('tagChips');el.innerHTML='';
+[...new Set([...TAGS,...prefs.tags])].forEach(tag=>{const b=document.createElement('button');b.type='button';
+b.className='chip'+(prefs.tags.includes(tag)?' on':'');b.textContent='#'+tag;
+b.onclick=()=>{prefs.tags=prefs.tags.includes(tag)?prefs.tags.filter(x=>x!==tag):prefs.tags.length<3?[...prefs.tags,tag]:prefs.tags;savePrefs();renderTags()};
+el.appendChild(b)})}
+function applyI18n(){
+document.documentElement.lang=uiLang==='hinglish'?'hi-Latn':uiLang;
+document.documentElement.dir=['ar','ur'].includes(uiLang)?'rtl':'ltr';
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+$('headline').textContent=t('headline');renderPrefs();renderPassport();renderGame();renderGPrompt();renderHistory();
+document.querySelector('[data-t="sub"]').textContent=hs()[9];
+document.querySelector('[data-t="gate"]').textContent=hs()[10];
+document.querySelector('[data-t="endedText"]').textContent=hs()[11];
+$('customTag').placeholder=t('tagPh');$('mInput').placeholder=t('placeholder');
+$('photoBtn').textContent=ps()[0];renderPPrompt();
+if(inviteCode)$('startBtn').textContent=t('joinPrivate');
+renderNotice(); /* a visible notice follows a language switch */
+if(againWaiting)$('againBtn').textContent=ns()[4];
+setOnline(onlineTarget);
+}
+$('uiLang').innerHTML=UI_LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
+$('uiLang').value=uiLang;
+$('uiLang').onchange=e=>{uiLang=e.target.value;localStorage.setItem('ajnabi_ui',uiLang);applyI18n()};
+$('langSel').onchange=e=>{prefs.lang=e.target.value;savePrefs()};
+$('vibeSel').onchange=e=>{prefs.vibe=e.target.value;savePrefs()};
+$('regionSel').onchange=e=>{prefs.region=e.target.value;savePrefs()};
+$('country').onchange=e=>{prefs.country=e.target.value;prefs.countrySet=1;savePrefs();renderFromLine()};
+function addTag(){const v=$('customTag').value.trim().toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').slice(0,24);
+if(v&&prefs.tags.length<3&&!prefs.tags.includes(v)){prefs.tags.push(v);savePrefs();renderTags()}$('customTag').value=''}
+$('addTag').onclick=addTag;
+$('customTag').addEventListener('keydown',e=>{if(e.key==='Enter')addTag()});
+$('prToggle').onclick=()=>{$('prPanel').classList.toggle('on');$('ppPanel').classList.remove('on');$('histPanel').classList.remove('on')};
+$('ppToggle').onclick=()=>{$('ppPanel').classList.toggle('on');$('prPanel').classList.remove('on');$('histPanel').classList.remove('on')};
+$('histToggle').onclick=()=>{$('histPanel').classList.toggle('on');$('prPanel').classList.remove('on');$('ppPanel').classList.remove('on');renderHistory()};
+/* One-tap start: tapping Start IS the 18+ affirmation (line under the
+   button, 14 languages). Server still rejects a join without
+   ageConfirmed + rulesAccepted. */
+const gateOk=()=>true;
+/* ---------------- passport ---------------- */
+const MILES=[[' First hello',m=>m.chats>=1],[' 3 countries',m=>m.countries>=3],[' 5 countries',m=>m.countries>=5],[' 10 countries',m=>m.countries>=10],[' 10 chats',m=>m.chats>=10],[' 3-day streak',m=>m.streak>=3],[' 7-day streak',m=>m.streak>=7],[' 50 chats',m=>m.chats>=50]];
+const pMeta=()=>safeParse(localStorage.getItem('ajnabi_passport_meta'),{chats:0,streak:0,lastDay:''});
+function renderPassport(){
+const p=safeParse(localStorage.getItem('ajnabi_passport'),{}),m=pMeta();
+m.streak=+m.streak||0;m.chats=+m.chats||0; /* coerce: storage values go into innerHTML below */
+m.countries=Object.keys(p).length;
+const e=Object.entries(p).sort((a,b)=>b[1]-a[1]);
+$('stamps').innerHTML=e.length?e.map(([c,n])=>`<span class="stamp">${flagTag(c,'flag-small',1)} ${esc(cName(c))} <b>×${+n||0}</b></span>`).join('')
+:'<span class="note">'+esc(t('noStamps'))+'</span>';
+$('miles').innerHTML=`<span class="mile on"> ${m.streak}-day streak</span><span class="mile on"> ${m.chats} chats</span><span class="mile on"> ${m.countries} countries</span>`
++MILES.map(([l,f])=>`<span class="mile ${f(m)?'on':''}">${l}</span>`).join('');
+}
+function stamp(code){if(!code||code==='XX')code='XX';
+const p=safeParse(localStorage.getItem('ajnabi_passport'),{});p[code]=(p[code]||0)+1;
+localStorage.setItem('ajnabi_passport',JSON.stringify(p));
+const m=pMeta(),today=new Date().toDateString(),yest=new Date(Date.now()-864e5).toDateString();
+if(m.lastDay!==today)m.streak=m.lastDay===yest?m.streak+1:1;
+m.lastDay=today;m.chats++;localStorage.setItem('ajnabi_passport_meta',JSON.stringify(m));renderPassport()}
+
+/* ---------------- local-only chat history ----------------
+   Transcripts live ONLY in this browser (IndexedDB, localStorage fallback).
+   Nothing here is ever sent to the server. Last 50 chats kept. */
+let curChat=null,histCache=[],histOpenId=null;
+const histEnabled=()=>localStorage.getItem('msa_history_on')==='1'; /* opt-in only; default auto-delete */
+function idb(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no idb'));
+const r=indexedDB.open('msa-history',1);r.onupgradeneeded=()=>r.result.createObjectStore('chats',{keyPath:'id'});
+r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function histAll(){try{const db=await idb();return await new Promise((res,rej)=>{
+const q=db.transaction('chats').objectStore('chats').getAll();
+q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}
+catch(e){try{return JSON.parse(localStorage.getItem('msa_history')||'[]')}catch(_){return[]}}}
+async function histPut(chat){try{const db=await idb();await new Promise((res,rej)=>{
+const tx=db.transaction('chats','readwrite');tx.objectStore('chats').put(chat);
+tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+catch(e){const all=await histAll();const i=all.findIndex(c=>c.id===chat.id);
+if(i>=0)all[i]=chat;else all.push(chat);
+try{localStorage.setItem('msa_history',JSON.stringify(all.slice(-50)))}catch(_){}}}
+async function histClear(){try{const db=await idb();await new Promise((res,rej)=>{
+const tx=db.transaction('chats','readwrite');tx.objectStore('chats').clear();
+tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(e){}
+localStorage.removeItem('msa_history');histCache=[];histOpenId=null;renderHistory()}
+async function histPrune(){const all=(await histAll()).sort((a,b)=>b.startedAt-a.startedAt);
+histCache=all;if(all.length<=50)return;
+for(const old of all.slice(50)){try{const db=await idb();db.transaction('chats','readwrite').objectStore('chats').delete(old.id)}catch(e){}}
+histCache=all.slice(0,50)}
+function histStart(partner){if(!histEnabled()){curChat=null;return}
+curChat={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),startedAt:Date.now(),
+endedAt:null,country:partner.country||'XX',lang:partner.lang||'',messages:[]};histPut(curChat)}
+function histRecord(who,text){if(!curChat||!histEnabled())return;
+curChat.messages.push({who,text:String(text),at:Date.now()});histPut(curChat)}
+async function histDelete(id){try{const db=await idb();await new Promise((res,rej)=>{
+const tx=db.transaction('chats','readwrite');tx.objectStore('chats').delete(id);
+tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(e){}
+try{const all=JSON.parse(localStorage.getItem('msa_history')||'[]').filter(c=>c.id!==id);
+localStorage.setItem('msa_history',JSON.stringify(all))}catch(_){}
+histCache=histCache.filter(c=>c.id!==id);if(histOpenId===id)histOpenId=null;renderHistory()}
+function histEnd(){if(!curChat)return;curChat.endedAt=Date.now();
+const c=curChat;curChat=null;
+/* Auto-delete by default: nothing persists past chat end unless the user
+   explicitly opted in to keeping chats on this device. Empty chats never stay. */
+if(histEnabled()&&c.messages.length)histPut(c).then(histPrune);else histDelete(c.id)}
+function histText(c){const d=new Date(c.startedAt);
+return 'Stranger Anywhere — chat with someone from '+cName(c.country)+'\n'+d.toLocaleString()+'\n\n'
++c.messages.map(m=>(m.who==='me'?'You':m.who==='them'?'Stranger':'·')+': '+m.text).join('\n')+'\n'}
+async function renderHistory(){const h=hs();
+$('histToggle').textContent=h[0];$('histNote').textContent=h[1];
+$('histDeleteAll').textContent=h[4];$('histOnLabel').textContent=h[5];
+$('histOn').checked=histEnabled();$('histBack').textContent=h[12];
+$('histExport').textContent=h[3];$('histDelete').textContent=h[13];
+histCache=(await histAll()).sort((a,b)=>b.startedAt-a.startedAt);
+const list=$('histList'),view=$('histView');
+const open=histCache.find(c=>c.id===histOpenId);
+if(open){list.style.display='none';view.classList.add('on');
+view.innerHTML='<p class="hm"><b>'+flagTag(open.country,'flag-small',1)+' '+esc(cName(open.country)+' · '+new Date(open.startedAt).toLocaleString())+'</b></p>'
++open.messages.map(m=>'<p class="hm '+(m.who==='me'?'mine':'')+'"><b>'+esc(m.who==='me'?h[6]:h[7])+'</b>'+esc(m.text)+'</p>').join('');
+$('histBack').style.display='';$('histExport').style.display='';$('histDelete').style.display='';return}
+list.style.display='';view.classList.remove('on');view.innerHTML='';
+$('histBack').style.display='none';$('histExport').style.display='none';$('histDelete').style.display='none';
+list.innerHTML=histCache.length?histCache.map(c=>'<button type="button" class="histrow" data-hist="'+esc(c.id)+'"><b>'
++flagTag(c.country,'flag-small',1)+' '+esc(cName(c.country))+'</b><span>'
++esc(new Date(c.startedAt).toLocaleDateString()+' · '+c.messages.length+' '+h[8])+'</span></button>').join('')
+:'<p class="note">'+esc(h[2])+'</p>';
+list.querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>{histOpenId=b.dataset.hist;renderHistory()})}
+$('histBack').onclick=()=>{histOpenId=null;renderHistory()};
+$('histExport').onclick=()=>{const c=histCache.find(x=>x.id===histOpenId);if(!c)return;
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([histText(c)],{type:'text/plain'}));
+a.download='stranger-anywhere-'+new Date(c.startedAt).toISOString().slice(0,10)+'.txt';a.click();
+setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('histDelete').onclick=()=>{if(histOpenId)histDelete(histOpenId)};
+$('histDeleteAll').onclick=async()=>{if(await confirmBox(hs()[4]+'?',hs()[1],hs()[4]))histClear()};
+$('histOn').onchange=e=>{localStorage.setItem('msa_history_on',e.target.checked?'1':'0');
+if(!e.target.checked){curChat=null;histClear()}};
+/* Legacy purge: transcripts saved under the old default-on behaviour are
+   deleted unless the user has explicitly opted in to keeping chats. */
+if(!histEnabled())histClear();
+/* ---------------- corner ads (revenue slot) ----------------
+   OFF by default: zero external requests. To enable, Lakshay sets provider to
+   'adsense' (with his publisher + slot ids) or 'custom' (his own sponsor HTML).
+   Ads never read chat content; personalised ads need consent (see README). */
+const AD_CONFIG={provider:'none',adsenseClient:'ca-pub-XXXXXXXXXXXXXXXX',slot:'XXXXXXXXXX',
+customHtml:'',consentRequired:true,
+preview:new URLSearchParams(location.search).get('ads')==='preview'};
+function initAds(){const slot=$('adSlot'),body=$('adBody');
+if(sessionStorage.getItem('msa_ad_closed'))return;
+$('adClose').onclick=()=>{slot.classList.remove('on');document.body.classList.remove('ad-on');sessionStorage.setItem('msa_ad_closed','1')};
+const show=html=>{body.innerHTML=html;slot.classList.add('on');document.body.classList.add('ad-on')};
+if(AD_CONFIG.preview&&AD_CONFIG.provider==='none'){
+show('Ad space — preview only. No ad provider is configured yet.');return}
+if(AD_CONFIG.provider==='none')return; /* off: slot stays hidden, nothing loads */
+const load=()=>{ /* lazy: only after consent, only when configured */
+const start=()=>{
+if(AD_CONFIG.provider==='custom'){show(AD_CONFIG.customHtml);return}
+if(AD_CONFIG.provider==='adsense'){
+show('<ins class="adsbygoogle" style="display:block" data-ad-client="'+esc(AD_CONFIG.adsenseClient)
++'" data-ad-slot="'+esc(AD_CONFIG.slot)+'" data-ad-format="auto"></ins>');
+const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';
+sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+encodeURIComponent(AD_CONFIG.adsenseClient);
+sc.onload=()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}};
+document.head.appendChild(sc)}};
+if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:3000});else setTimeout(start,800)};
+if(AD_CONFIG.consentRequired&&localStorage.getItem('msa_ad_consent')!=='1'){
+show('<span>Ads help keep this free.</span><button type="button" id="adAllow">Allow ads</button>');
+$('adAllow').onclick=()=>{localStorage.setItem('msa_ad_consent','1');load()};return}
+load()}
+
+/* ---------------- Turnstile (anti-bot) ----------------
+   Managed, interaction-only: humans usually see nothing. Token is fetched
+   fresh on Start and verified server-side before any queue slot exists. */
+const TURNSTILE_SITEKEY='0x4AAAAAAG1fSWBpamldK6O7';
+let tsWidget=null,tsResolve=null;
+function tsRender(){
+if(tsWidget!==null||!window.turnstile)return;
+try{tsWidget=turnstile.render('#turnstileBox',{sitekey:TURNSTILE_SITEKEY,
+appearance:'interaction-only',execution:'execute',
+callback:tok=>{if(tsResolve){tsResolve(tok);tsResolve=null}},
+'error-callback':()=>{if(tsResolve){tsResolve('');tsResolve=null}},
+'expired-callback':()=>{try{turnstile.reset(tsWidget)}catch(e){}}})}catch(e){}}
+function getTurnstileToken(){return new Promise(res=>{
+let done=false;const fin=v=>{if(!done){done=true;res(v||'')}};
+tsRender();
+if(tsWidget===null||!window.turnstile){ /* script still loading: brief wait */
+let tries=0;const iv=setInterval(()=>{tsRender();
+if(tsWidget!==null){clearInterval(iv);exec()}
+else if(++tries>20){clearInterval(iv);fin('')}},250);
+function exec(){tsResolve=fin;try{turnstile.reset(tsWidget);turnstile.execute(tsWidget)}catch(e){fin('')}
+setTimeout(()=>fin(''),20000)}
+return}
+tsResolve=fin;
+try{turnstile.reset(tsWidget);turnstile.execute(tsWidget)}catch(e){fin('')}
+setTimeout(()=>fin(''),20000)})}
+/* ---------------- server ---------------- */
+/* Cloudflare transport: one WebSocket to the Matchmaker Durable Object.
+   Same events/handlers as the SSE version; actions resolve on server ack. */
+let wsAckSeq=0;const wsPending=new Map();let wsPing=null;
+function wsSend(obj){if(es&&es.readyState===1)es.send(JSON.stringify(obj))}
+function wsCall(obj){return new Promise(res=>{const id=++wsAckSeq;wsPending.set(id,res);
+wsSend({...obj,id});setTimeout(()=>{if(wsPending.delete(id))res({ok:false,error:'timeout'})},10000)})}
+const act=(type,extra={})=>wsCall({kind:'action',type,...extra});
+let esGen=0,reconnectTimer=null,reconnectDelay=1000,sessionReplaced=false;
+function addBusyNotice(){const el=document.getElementById('busyNote');if(el)return;const d=document.createElement('p');d.id='busyNote';d.className='note';d.textContent='It is very busy right now — we will keep trying to connect you. Hang tight.';const home=document.getElementById('s-home');if(home)home.appendChild(d)}
+async function connect(intent){
+const gen=++esGen;sessionReplaced=false;
+if(es&&es.readyState===1&&clientId)return; /* already live */
+if(es)try{es.close()}catch(e){}
+const proto=location.protocol==='https:'?'wss:':'ws:';
+es=new WebSocket(proto+'//'+location.host+'/api/ws');
+const tokenP=getTurnstileToken(); /* Turnstile + WS handshake in parallel, not serial */
+const opened=await new Promise(r=>{const t=setTimeout(()=>r(false),5000);
+es.onopen=()=>{clearTimeout(t);r(true)};es.onerror=()=>{clearTimeout(t);r(false)}});
+if(gen!==esGen)return;
+if(!opened){scheduleReconnect(gen);return}
+es.onmessage=e=>{
+if(e.data==='pong')return;
+let m;try{m=JSON.parse(e.data)}catch(err){return}
+if(m.kind==='ack'){const res=wsPending.get(m.id);if(res){wsPending.delete(m.id);res(m.result||{})}return}
+if(m.kind==='event'&&handlers[m.type])handlers[m.type](m.data||{})};
+es.onclose=()=>{clearInterval(wsPing);for(const res of wsPending.values())res({ok:false,error:'disconnected'});wsPending.clear();
+if(gen!==esGen||sessionReplaced)return;scheduleReconnect(gen)};
+clearInterval(wsPing);wsPing=setInterval(()=>{if(es&&es.readyState===1)es.send('ping')},25000);
+const turnstileToken=await tokenP;
+const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),then:intent||null});
+if(gen!==esGen)return;
+if(!j.clientId){if(j.error==='turnstile_required'||j.error==='turnstile_failed'){show('home');addBusyNotice();reconnectDelay=60000}if(j.error==='server_full'||j.error==='too_many_sessions'){show('home');addBusyNotice();reconnectDelay=Math.min(Math.max(reconnectDelay,30000),60000)}scheduleReconnect(gen);return}
+const prevId=clientId;clientId=j.clientId;sessionStorage.setItem('ajnabi_client',clientId);
+if(prevId&&prevId!==clientId&&!j.resumed){clearChat();hideEnded();show('home')} /* old session gone: reset; resumed=token rotated */
+reconnectDelay=1000;
+}
+function scheduleReconnect(gen){clearTimeout(reconnectTimer);
+reconnectTimer=setTimeout(()=>{if(gen===esGen)connect().catch(()=>scheduleReconnect(gen))},reconnectDelay);
+reconnectDelay=Math.min(reconnectDelay*2,15000)}
+function queueScreen(note){show('queue');$('qPos').textContent=t('position')+' —'}
+async function startQueue(){hideNotice();queueScreen(t('queueNote'));if(es&&es.readyState===1&&clientId){await act('queue',{prefs:sendPrefs()})}else{await connect('queue')}}
+let inviteCode=new URLSearchParams(location.search).get('invite');
+if(inviteCode)history.replaceState(null,'',location.pathname); /* code is single-use; don't leave it in the address bar/history */
+if(inviteCode){$('invBanner').classList.add('on');$('invBtn').style.display='none'}
+$('startBtn').onclick=async()=>{
+if(!inviteCode)return startQueue();
+hideNotice();await connect();queueScreen();
+const r=await act('join_invite',{code:inviteCode,prefs:sendPrefs()});
+if(!r.ok){/* drop the dead code, or "start a random chat" isn't actually
+possible: Start would keep retrying this same invite until a reload */
+inviteCode=null;$('invBanner').classList.remove('on');$('invBtn').style.display='';
+$('startBtn').textContent=t('start');show('home');showNotice(1)}
+};
+$('invBtn').onclick=async()=>{if(!gateOk())return;hideNotice();await connect();
+queueScreen();
+await act('create_invite')};
+$('cpInv').onclick=()=>{$('invLink').select();navigator.clipboard&&navigator.clipboard.writeText($('invLink').value);$('cpInv').textContent='Copied '};
+$('cancelQ').onclick=async()=>{clearInterval(qTimer);await act('cancel_queue');await act('cancel_invite');$('invRow').classList.remove('on');show('home')};
+/* ---------------- chat ---------------- */
+function addMsg(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
+$('msgs').insertBefore(d,$('typing'));$('msgs').scrollTop=$('msgs').scrollHeight}
+/* Only for the country line, whose HTML we build ourselves from a validated
+   code and our own strings. Chat text always goes through addMsg/textContent. */
+function addCountryMsg(c){const d=document.createElement('div');d.className='msg sys country';
+d.innerHTML=countryLine(c);$('msgs').insertBefore(d,$('typing'));$('msgs').scrollTop=$('msgs').scrollHeight}
+function clearChat(){/* instant wipe: transcript, media, draft, prompts — nothing of the chat stays on screen/DOM */
+[...$('msgs').querySelectorAll('.msg')].forEach(m=>{m.querySelectorAll('video').forEach(v=>{try{v.pause();v.removeAttribute('src');v.load()}catch(e){}});m.remove()});
+$('typing').classList.remove('on');$('mInput').value='';$('iceText').textContent='';$('socHandle').value='';
+$('socModal').classList.remove('on');$('menuPanel').classList.remove('on');socialIn=false;
+gState={};gProposal=null;renderGPrompt();mediaState=null;mediaIncoming=null;renderPPrompt();
+mediaUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));$('gPanel').classList.remove('on');renderGame()}
+function renderGPrompt(){const el=$('gPrompt');
+if(!gProposal){el.classList.remove('on');el.innerHTML='';return}
+const s=gs(),name=GNAME[gProposal.game]||gProposal.game;
+el.innerHTML=gProposal.role==='recipient'
+?`<p>${esc(s[0].replace('{g}',name))}</p><button class="gplay" data-act="acceptGame">${esc(s[1])}</button><button data-act="declineGame">${esc(s[2])}</button>`
+:`<p>${esc(s[3].replace('{g}',name))}</p><button data-act="cancelGame">${esc(t('cancel'))}</button>`;
+el.classList.add('on')}
+window.acceptGame=async()=>{const r=await act('game_accept');if(!r.ok){gProposal=null;renderGPrompt()}};
+window.declineGame=async()=>{await act('game_decline');gProposal=null;renderGPrompt()};
+window.cancelGame=async()=>{await act('game_cancel');gProposal=null;renderGPrompt()};
+let typeTimer=null,lastType=0;
+$('mInput').addEventListener('input',()=>{const now=Date.now();
+if(now-lastType>800){lastType=now;act('typing',{on:true})}
+clearTimeout(typeTimer);typeTimer=setTimeout(()=>act('typing',{on:false}),1800)});
+$('composer').onsubmit=async e=>{e.preventDefault();const text=$('mInput').value.trim();if(!text)return;
+$('mInput').value='';lastType=0;clearTimeout(typeTimer);
+/* Optimistic echo: show instantly, don't wait for the server round-trip.
+   Partner clears typing when the message itself arrives. */
+addMsg(text,'me');histRecord('me',text);
+const r=await act('message',{text});
+if(!r.ok&&r.error==='rate_limited')addMsg('Slow down a little — too many messages too fast.','sys')};
+$('newIce').onclick=()=>act('icebreaker_new');
+$('nextBtn').onclick=()=>act('skip');
+$('gBtn').onclick=()=>$('gPanel').classList.toggle('on');
+function confirmBox(title,text,yes){return new Promise(res=>{$('cfTitle').textContent=title;$('cfText').textContent=text;
+$('cfYes').textContent=yes;$('cfModal').classList.add('on');
+$('cfYes').onclick=()=>{$('cfModal').classList.remove('on');res(true)};
+$('cfNo').onclick=()=>{$('cfModal').classList.remove('on');res(false)}})}
+$('blockBtn').onclick=async()=>{if(await confirmBox(' Block this stranger?','The chat will end and this person will not be matched with you again on this device.','Block & end')){rememberBlock();act('block')}};
+$('socBtn').onclick=()=>{socialIn=false;
+$('socText').innerHTML='Your handle is revealed <b>only if you both agree</b>. Social Swap unlocks after 10 messages or 1 finished game.';
+$('socSend').textContent='Offer swap';$('socModal').classList.add('on')};
+$('socCancel').onclick=()=>{$('socModal').classList.remove('on');if(socialIn)act('social_decline')};
+$('socSend').onclick=async()=>{const handle=$('socHandle').value.trim();if(!handle){$('socHandle').focus();return}
+await act('social_offer',{platform:$('socPlat').value,handle});
+$('socModal').classList.remove('on');
+addMsg('Swap offer sent — revealed only if they agree.','sys')};
+
+/* ---------------- media: consent per send ----------------
+   Pick a file first (photo/video/audio/file, max 10 MB), the stranger sees
+   type + size and accepts or declines; decline = normal chat continues.
+   Images are re-encoded on canvas (EXIF/location stripped). Relayed live
+   in chunks, never stored anywhere; gone at chat end. Executables blocked. */
+const MEDIA_MAX_BYTES=10*1024*1024;
+const MEDIA_MIMES=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime']);
+const MEDIA_STR={
+en:["Send photo/video","The stranger wants to send you {kind} ({size}). Accept?","Accept","No thanks","Waiting for them to accept…","They accepted — sending…","Sending… {p}%","Declined — chat as normal.","Request expired.","They cancelled the request.","Receiving… {p}%","Sent. Ask again for another.","Could not send that. Max 10 MB; executables are blocked.","photo","video","audio","file"],
+hi:["फ़ोटो/वीडियो भेजें","अजनबी आपको {kind} ({size}) भेजना चाहता है। स्वीकार करें?","स्वीकार करें","नहीं, धन्यवाद","उनके स्वीकार करने का इंतज़ार…","उन्होंने स्वीकार किया — भेज रहे हैं…","भेज रहे हैं… {p}%","अस्वीकार — चैट सामान्य जारी।","अनुरोध ख़त्म हो गया।","उन्होंने अनुरोध रद्द किया।","मिल रहा है… {p}%","भेजा गया। अगले के लिए फिर पूछें।","वह नहीं भेज सके। अधिकतम 10 MB; executable फ़ाइलें बंद हैं।","फ़ोटो","वीडियो","ऑडियो","फ़ाइल"],
+hinglish:["Photo/video bhejo","Stranger tumhe {kind} ({size}) bhejna chahta hai. Accept karo?","Accept","No thanks","Unke accept ka wait…","Unhone accept kiya — bhej rahe hain…","Bhej rahe hain… {p}%","Decline — chat normal chalegi.","Request expire ho gayi.","Unhone request cancel ki.","Mil raha hai… {p}%","Gaya. Agle ke liye phir poochho.","Nahi gaya. Max 10 MB; executable files blocked hain.","photo","video","audio","file"],
+es:["Enviar multimedia","El desconocido quiere enviarte {kind} ({size}). ¿Aceptas?","Aceptar","No, gracias","Esperando que acepte…","Aceptó: enviando…","Enviando… {p}%","Rechazado: el chat sigue normal.","La solicitud caducó.","Canceló la solicitud.","Recibiendo… {p}%","Enviado. Pide otra vez para otro.","No se pudo enviar. Máx. 10 MB; ejecutables bloqueados.","una foto","un video","un audio","un archivo"],
+pt:["Enviar mídia","O estranho quer enviar {kind} ({size}) para você. Aceita?","Aceitar","Não, obrigado","Esperando aceitar…","Aceitou — enviando…","Enviando… {p}%","Recusado — o chat continua normal.","O pedido expirou.","Ele cancelou o pedido.","Recebendo… {p}%","Enviado. Peça de novo para outro.","Não foi possível enviar. Máx. 10 MB; executáveis bloqueados.","uma foto","um vídeo","um áudio","um arquivo"],
+fr:["Envoyer un média","L'inconnu veut vous envoyer {kind} ({size}). Accepter ?","Accepter","Non merci","En attente de son accord…","Il a accepté — envoi…","Envoi… {p}%","Refusé — la discussion continue normalement.","La demande a expiré.","Il a annulé la demande.","Réception… {p}%","Envoyé. Redemandez pour un autre.","Envoi impossible. Max 10 Mo ; exécutables bloqués.","une photo","une vidéo","un audio","un fichier"],
+ar:["إرسال وسائط","يريد الغريب إرسال {kind} ({size}) إليك. تقبل؟","قبول","لا، شكراً","بانتظار قبوله…","قبل — جارٍ الإرسال…","جارٍ الإرسال… {p}%","رُفض — تستمر الدردشة كالمعتاد.","انتهت صلاحية الطلب.","ألغى الطلب.","جارٍ الاستلام… {p}%","أُرسل. اطلب مجدداً لآخر.","تعذر الإرسال. الحد 10 MB؛ الملفات التنفيذية محظورة.","صورة","فيديو","صوت","ملف"],
+tr:["Medya gönder","Yabancı sana {kind} ({size}) göndermek istiyor. Kabul ediyor musun?","Kabul et","Hayır, teşekkürler","Kabul etmesi bekleniyor…","Kabul etti — gönderiliyor…","Gönderiliyor… %{p}","Reddedildi — sohbet normal devam eder.","İstek sona erdi.","İsteği iptal etti.","Alınıyor… %{p}","Gönderildi. Bir tane daha için tekrar sor.","Gönderilemedi. En fazla 10 MB; çalıştırılabilir dosyalar engelli.","bir fotoğraf","bir video","bir ses","bir dosya"],
+ru:["Отправить медиа","Незнакомец хочет отправить вам {kind} ({size}). Принять?","Принять","Нет, спасибо","Ждём, пока примет…","Принял — отправляем…","Отправка… {p}%","Отклонено — чат продолжается как обычно.","Запрос истёк.","Он отменил запрос.","Получение… {p}%","Отправлено. Для следующего спросите снова.","Не удалось отправить. Макс. 10 МБ; исполняемые файлы заблокированы.","фото","видео","аудио","файл"],
+id:["Kirim media","Orang asing ingin mengirim {kind} ({size}) kepadamu. Terima?","Terima","Tidak, terima kasih","Menunggu dia menerima…","Dia menerima — mengirim…","Mengirim… {p}%","Ditolak — chat lanjut seperti biasa.","Permintaan kedaluwarsa.","Dia membatalkan permintaan.","Menerima… {p}%","Terkirim. Minta lagi untuk berikutnya.","Tidak bisa dikirim. Maks 10 MB; file executable diblokir.","foto","video","audio","file"],
+ms:["Hantar media","Orang asing mahu menghantar {kind} ({size}) kepada anda. Terima?","Terima","Tidak, terima kasih","Menunggu dia menerima…","Dia menerima — menghantar…","Menghantar… {p}%","Ditolak — sembang diteruskan seperti biasa.","Permintaan tamat tempoh.","Dia membatalkan permintaan.","Menerima… {p}%","Dihantar. Minta lagi untuk yang seterusnya.","Tidak dapat dihantar. Maks 10 MB; fail boleh laku disekat.","foto","video","audio","fail"],
+zh:["发送媒体","对方想给你发{kind}（{size}）。接受吗？","接受","不用了，谢谢","等待对方接受…","对方已接受——正在发送…","发送中… {p}%","已拒绝——聊天照常继续。","请求已过期。","对方取消了请求。","接收中… {p}%","已发送。再发需要重新询问。","无法发送。最大 10 MB；可执行文件已被阻止。","一张照片","一段视频","一段音频","一个文件"],
+bn:["মিডিয়া পাঠান","অপরিচিত আপনাকে {kind} ({size}) পাঠাতে চান। গ্রহণ করবেন?","গ্রহণ করুন","না, ধন্যবাদ","তাঁর গ্রহণের অপেক্ষা…","তিনি গ্রহণ করেছেন — পাঠানো হচ্ছে…","পাঠানো হচ্ছে… {p}%","প্রত্যাখ্যান — চ্যাট স্বাভাবিক চলবে।","অনুরোধের মেয়াদ শেষ।","তিনি অনুরোধ বাতিল করেছেন।","পাওয়া যাচ্ছে… {p}%","পাঠানো হয়েছে। আরেকটির জন্য আবার জিজ্ঞাসা করুন।","পাঠানো যায়নি। সর্বোচ্চ 10 MB; executable ফাইল বন্ধ।","ছবি","ভিডিও","অডিও","ফাইল"],
+ur:["میڈیا بھیجیں","اجنبی آپ کو {kind} ({size}) بھیجنا چاہتا ہے۔ قبول کریں؟","قبول کریں","نہیں، شکریہ","ان کے قبول کرنے کا انتظار…","انہوں نے قبول کیا — بھیج رہے ہیں…","بھیج رہے ہیں… {p}%","مسترد — چیٹ معمول کے مطابق جاری۔","درخواست ختم ہو گئی۔","انہوں نے درخواست منسوخ کی۔","مل رہا ہے… {p}%","بھیج دیا گیا۔ اگلے کے لیے پھر پوچھیں۔","نہیں بھیجا جا سکا۔ زیادہ سے زیادہ 10 MB؛ executable فائلیں بند ہیں۔","تصویر","ویڈیو","آڈیو","فائل"]};
+const ps=()=>MEDIA_STR[uiLang]||MEDIA_STR.en;
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+let mediaState=null; /* {role, meta, blob} */
+let mediaIncoming=null; /* {meta, parts:[], got} */
+const mediaUrls=[];
+function renderPPrompt(){const el=$('pPrompt'),s=ps();
+if(!mediaState){el.classList.remove('on');el.innerHTML='';return}
+const kindName=s[13+['image','video','audio','file'].indexOf(mediaState.meta?.kind||'file')]||s[16];
+el.innerHTML=mediaState.role==='recipient'
+?`<p>${esc(s[1].replace('{kind}',kindName).replace('{size}',fmtSize(mediaState.meta.size)))}<br><small>${esc(mediaState.meta.name)}</small></p><button class="gplay" data-act="acceptMedia">${esc(s[2])}</button><button data-act="declineMedia">${esc(s[3])}</button>`
+:`<p>${esc(s[4])}</p><button data-act="cancelMedia">${esc(t('cancel'))}</button>`;
+el.classList.add('on')}
+window.acceptMedia=async()=>{const r=await act('media_accept');mediaState=null;renderPPrompt();if(!r.ok)addMsg(ps()[8],'sys')};
+window.declineMedia=async()=>{await act('media_decline');mediaState=null;renderPPrompt()};
+window.cancelMedia=async()=>{if(mediaState&&mediaState.role==='proposer')await act('media_cancel');mediaState=null;renderPPrompt()};
+$('photoBtn').onclick=()=>$('photoFile').click();
+function addMediaMsg(url,meta,cls){const d=document.createElement('div');d.className='msg photo '+cls;
+let el;
+if(meta.kind==='image'){el=document.createElement('img');el.alt=meta.name}
+else if(meta.kind==='video'){el=document.createElement('video');el.controls=true;el.playsInline=true;el.preload='metadata'}
+else if(meta.kind==='audio'){el=document.createElement('audio');el.controls=true}
+else{el=document.createElement('a');el.download=meta.name;el.textContent='⬇ '+meta.name+' ('+fmtSize(meta.size)+')'}
+el.src=url;d.appendChild(el);
+$('msgs').insertBefore(d,$('typing'));$('msgs').scrollTop=$('msgs').scrollHeight}
+async function compressImage(file){
+const bmp=await createImageBitmap(file);
+for(const[maxDim,q]of[[1600,.85],[1280,.82],[1024,.75],[800,.65]]){
+const scale=Math.min(1,maxDim/Math.max(bmp.width,bmp.height));
+const cv=document.createElement('canvas');
+cv.width=Math.max(1,Math.round(bmp.width*scale));cv.height=Math.max(1,Math.round(bmp.height*scale));
+cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));
+if(blob&&blob.size<=MEDIA_MAX_BYTES)return blob}
+return null}
+/* Phone videos carry GPS/device metadata in MP4/MOV 'udta'/'meta' boxes.
+   Strip those boxes (top level and inside moov) before sending; the video
+   stream itself is untouched. Malformed containers are refused, not sent raw. */
+async function stripVideoMetadata(file){
+const buf=new Uint8Array(await file.arrayBuffer());
+if(file.type==='video/webm')return stripWebmMetadata(buf,file.type);
+const u32=o=>((buf[o]<<24)|(buf[o+1]<<16)|(buf[o+2]<<8)|buf[o+3])>>>0;
+const type=o=>String.fromCharCode(buf[o],buf[o+1],buf[o+2],buf[o+3]);
+function boxes(start,end){
+const out=[];let o=start;
+while(o+8<=end){let size=u32(o);const t=type(o+4);
+if(size===1)return null; /* 64-bit largesize: refuse rather than misparse */
+if(size===0)size=end-o;
+if(size<8||o+size>end)return null;
+out.push({start:o,size,type:t});o+=size}
+return o===end?out:null}
+const top=boxes(0,buf.length);
+if(!top||!top.some(b=>b.type==='ftyp')||!top.some(b=>b.type==='mdat'))throw new Error('bad video');
+const parts=[];
+for(const b of top){
+if(b.type==='udta'||b.type==='meta')continue;
+if(b.type==='moov'){
+const inner=boxes(b.start+8,b.start+b.size);
+if(!inner)throw new Error('bad video');
+const kept=inner.filter(x=>x.type!=='udta'&&x.type!=='meta');
+const moovSize=8+kept.reduce((n,x)=>n+x.size,0);
+const head=new Uint8Array(8);new DataView(head.buffer).setUint32(0,moovSize);
+head.set([109,111,111,118],4);parts.push(head);
+for(const x of kept)parts.push(buf.subarray(x.start,x.start+x.size));
+}else parts.push(buf.subarray(b.start,b.start+b.size))}
+return new Blob(parts,{type:file.type})}
+/* WebM: void Info/Tags elements in place (same byte length, so cue/seek
+   offsets stay valid) — removes DateUTC/app tags without touching clusters. */
+function stripWebmMetadata(buf,type){
+const out=new Uint8Array(buf);
+const vintLen=b=>{let n=1;while(n<=8&&!(b&(0x80>>(n-1))))n++;return n<=8?n:0};
+function elem(o,end){
+if(o>=end)return null;
+const idLen=vintLen(out[o]);if(!idLen||idLen>4||o+idLen>end)return null;
+const sizeLen=vintLen(out[o+idLen]);if(!sizeLen||o+idLen+sizeLen>end)return null;
+let size=out[o+idLen]&(0xff>>sizeLen);
+for(let i=1;i<sizeLen;i++)size=size*256+out[o+idLen+i];
+const unknown=size===Math.pow(2,7*sizeLen)-1;
+const id=[...out.subarray(o,o+idLen)].map(x=>x.toString(16).padStart(2,'0')).join('');
+return{id,head:idLen+sizeLen,size,unknown,total:idLen+sizeLen+(unknown?end-o-idLen-sizeLen:size)}}
+function voidElem(o,total){ /* same byte length: cue/seek offsets stay valid */
+if(total<10)throw new Error('bad video');
+out[o]=0xec;out[o+1]=0x01;let rest=total-10;
+for(let i=8;i>=2;i--){out[o+i]=rest%256;rest=Math.floor(rest/256)}
+out.fill(0,o+10,o+total)}
+const SEG_LEVEL=new Set(['114d9b74','1549a966','1654ae6b','1c53bb6b','1254c367','1941a469','1f43b675']);
+let o=0;const first=elem(o,out.length);
+if(!first||first.id!=='1a45dfa3'||first.unknown)throw new Error('bad video');
+o+=first.total;
+const seg=elem(o,out.length);
+if(!seg||seg.id!=='18538067')throw new Error('bad video');
+o+=seg.head;const segEnd=seg.unknown?out.length:Math.min(out.length,o+seg.size);
+while(o<segEnd){
+const e=elem(o,segEnd);
+if(!e||e.total<=0)throw new Error('bad video');
+if(e.id==='1549a966'||e.id==='1254c367'){ /* Info / Tags */
+if(e.unknown)throw new Error('bad video');
+if(o+e.total>segEnd)throw new Error('bad video');
+voidElem(o,e.total);o+=e.total;continue}
+if(!e.unknown){
+if(o+e.total>segEnd)throw new Error('bad video');
+o+=e.total;continue}
+/* Unknown-size element (usually a Cluster from a recorder): walk its
+   children at element boundaries until a segment-level element appears,
+   so Tags/Info AFTER the cluster are still found and voided. Anything
+   unparseable is refused, never sent raw. */
+let co=o+e.head,advanced=false;
+while(co<segEnd){
+const ce=elem(co,segEnd);
+if(!ce||ce.total<=0)throw new Error('bad video');
+if(SEG_LEVEL.has(ce.id)){o=co;advanced=true;break}
+if(ce.unknown||co+ce.total>segEnd)throw new Error('bad video');
+co+=ce.total}
+if(!advanced){o=segEnd;break}}
+return new Blob([out],{type})}
+async function sendMediaChunks(blob,meta){
+const buf=new Uint8Array(await blob.arrayBuffer());
+const CHUNK=300000,total=Math.max(1,Math.ceil(buf.length/CHUNK));
+const prog=addMsg(ps()[6].replace('{p}','0'),'sys');
+for(let seq=0;seq<total;seq++){
+const part=buf.subarray(seq*CHUNK,(seq+1)*CHUNK);
+let bin='';for(let i=0;i<part.length;i+=32768)bin+=String.fromCharCode(...part.subarray(i,i+32768));
+const r=await act('media_chunk',{seq,total,data:btoa(bin)});
+if(!r.ok)throw new Error(r.error||'send');
+prog.textContent=ps()[6].replace('{p}',String(Math.round((seq+1)/total*100)))}
+prog.remove();
+const url=URL.createObjectURL(blob);mediaUrls.push(url);addMediaMsg(url,meta,'me');
+addMsg(ps()[11],'sys')}
+$('photoFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';
+if(!file)return;
+try{
+let blob=file,mime=file.type,name=file.name;
+if(mime.startsWith('image/')){blob=await compressImage(file);mime='image/jpeg';name=name.replace(/\.[^.]+$/,'')+'.jpg'}
+else if(mime.startsWith('video/')){blob=await stripVideoMetadata(file)}
+if(!blob||blob.size>MEDIA_MAX_BYTES||!MEDIA_MIMES.has(mime))throw new Error('bad');
+const meta={mime,name:(mime.startsWith('image/')?'photo.jpg':mime==='video/webm'?'video.webm':mime==='video/quicktime'?'video.mov':'video.mp4'),size:blob.size,kind:mime.startsWith('image/')?'image':'video'}; /* generic name: original filename never shown/sent */
+const r=await act('media_request',meta);
+if(!r.ok){addMsg(r.error==='cooldown'||r.error==='too_many_proposals'?ps()[7]:ps()[12],'sys');return}
+mediaState={role:'proposer',meta,blob};renderPPrompt();
+}catch(err){addMsg(ps()[12]+' (This video format could not be cleaned of metadata, so it was not sent.)','sys')}};
+/* ---------------- games ---------------- */
+document.querySelectorAll('.gtab').forEach(tab=>tab.onclick=()=>{
+document.querySelectorAll('.gtab').forEach(x=>x.classList.toggle('on',x===tab));curGame=tab.dataset.g;renderGame()});
+const GINFO={wyr:'Picks stay hidden until you have both chosen.',
+rps:'Hidden picks, revealed together. Score carries over.',
+number:'Pick 1–10. Closest to the secret number wins.'};
+function renderGame(){
+const g=gState[curGame]||{};let h='';
+const score=g.score?`<div class="gstatus"><span class="gscore">You ${g.score.you} — ${g.score.them} Stranger</span> · draws ${g.score.draws}</div>`:'';
+if(!g.round||g.result){
+if(g.result)h+=`<div class="gq">${esc(g.result)}</div>`;
+h+=score+`<button class="btn cta" style="width:auto;padding:13px 26px;font-size:15.5px;margin-top:11px" data-act="startGame">${esc(g.result?gs()[8]:gs()[6]+' · '+GNAME[curGame])}</button><div class="gstatus">${esc(gs()[7])} ${GINFO[curGame]}</div>`;
+}else{
+if(curGame==='wyr'&&g.question)h+=`<div class="gq">Would you rather…</div><div class="choices">${g.question.map((q,i)=>`<button class="choice ${g.myPick===i?'picked':''}" ${g.myPick!==undefined?'disabled':''} data-pick="${i}">${esc(q)}</button>`).join('')}</div>`;
+else if(curGame==='rps')h+=`<div class="gq">Rock, paper, or scissors?</div><div class="choices">${[['rock','Rock'],['paper','Paper'],['scissors','Scissors']].map(([v,e])=>`<button class="choice ${g.myPick===v?'picked':''}" ${g.myPick!==undefined?'disabled':''} data-pick="${v}">${e}</button>`).join('')}</div>`;
+else if(curGame==='number')h+=`<div class="gq">Pick a number — closest to the secret wins</div><div class="numgrid">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="choice ${g.myPick===n?'picked':''}" ${g.myPick!==undefined?'disabled':''} data-pick="${n}">${n}</button>`).join('')}</div>`;
+h+=`<div class="gstatus">${g.status||''}</div>`+score;
+}
+$('gbody').innerHTML=h;
+}
+window.startGame=async()=>{const r=await act('game_propose',{game:curGame});
+if(r.ok){if(!r.accepted){gProposal={game:curGame,role:'proposer'};renderGPrompt()}$('gPanel').classList.remove('on')}
+else if(r.error==='cooldown'||r.error==='too_many_proposals')addMsg(gs()[9],'sys');
+else if(r.error==='proposal_pending'&&gProposal&&gProposal.role==='recipient')addMsg(gs()[0].replace('{g}',GNAME[gProposal.game]),'sys')};
+window.pick=async c=>{const g=gState[curGame]=gState[curGame]||{};g.myPick=c;g.status='Locked in Waiting for the stranger…';renderGame();
+const r=await act('game_pick',{game:curGame,choice:c});
+if(!r.ok){g.myPick=undefined;g.status='';renderGame()}};
+/* ---------------- ended ---------------- */
+function showEnded(reason,byYou,ms){
+document.querySelector('[data-t="endedText"]').textContent=histEnabled()?'Chat ended. Kept on this device — see History.':hs()[11];
+$('endTitle').textContent={skipped:byYou?'You skipped':'The stranger skipped',left:'The stranger left',
+blocked:'Blocked — chat ended'}[reason]||t('ended');
+againWaiting=false;$('againBtn').disabled=false;$('againBtn').textContent=t('again');
+$('againHint').textContent=t('againHint');
+$('endModal').classList.add('on');
+const t0=Date.now();clearInterval(endedTimer);
+endedTimer=setInterval(()=>{const l=Math.max(0,1-(Date.now()-t0)/ms);$('againBar').style.width=l*100+'%';if(!l)clearInterval(endedTimer)},200);
+}
+const hideEnded=()=>{$('endModal').classList.remove('on');clearInterval(endedTimer)};
+$('againBtn').onclick=()=>{act('chat_again');againWaiting=true;$('againBtn').disabled=true;$('againBtn').textContent=ns()[4]};
+$('endNext').onclick=()=>{hideEnded();startQueue()};
+$('endHome').onclick=()=>{hideEnded();act('queue',{prefs:sendPrefs()}).then(()=>act('cancel_queue'));show('home')};
+/* ---------------- events ---------------- */
+function partnerLocalTime(tz){if(tz===null||tz===undefined)return null;
+const d=new Date(Date.now()+tz*60000);
+return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' local'}
+const handlers={
+session_replaced:()=>{sessionReplaced=true;if(es)es.close();clearChat();hideEnded();show('home');showNotice(2)},
+hello:d=>setOnline(d.online),
+stats:d=>{setOnline(d.online);if(d.position)$('qPos').textContent=t('position')+' #'+d.position},
+queued:d=>$('qPos').textContent=t('position')+' #'+d.position,
+invite_created:d=>{$('invLink').value=location.origin+location.pathname+'?invite='+d.code;
+$('invRow').classList.add('on');$('qPos').textContent='Private room · code '+d.code},
+matched:d=>{
+partnerBlockKey=d.partner&&d.partner.blockKey||null;
+clearInterval(qTimer);hideEnded();clearChat();show('chat');stamp(d.partner.country);histStart(d.partner);
+$('pTitle').innerHTML=flagTag(d.partner.country,'flag-head')+'<span class="pname">'+esc(cName(d.partner.country))+'</span>';
+$('pSub').textContent=['Stranger',d.partner.lang!=='Any'?d.partner.lang:null,d.partner.vibe!=='Any'?d.partner.vibe:null,
+partnerLocalTime(d.partner.tz)].filter(Boolean).join(' · ');
+$('iceText').textContent=d.icebreaker;
+addCountryMsg(d.partner.country);
+const shared=d.sharedTags&&d.sharedTags.length?' You both like '+d.sharedTags.map(x=>'#'+x).join(', ')+'.':'';
+addMsg({preference:t('prefMatch')+'.',again:' You both wanted to chat again.',
+invite:' Private invite — just the two of you.',anyone:t('anyMatch')+' — say hello!'}[d.kind]+shared,'sys');
+$('mInput').focus();
+},
+message:d=>{$('typing').classList.remove('on');addMsg(d.text,'them');histRecord('them',d.text)},
+typing:d=>{$('typing').classList.toggle('on',d.on);if(d.on)$('msgs').scrollTop=$('msgs').scrollHeight},
+notice:d=>addMsg(' '+d.text,'sys'),
+icebreaker:d=>{$('iceText').textContent=d.text;
+addMsg(d.byYou?' You asked for a new icebreaker.':' The stranger asked for a new icebreaker.','sys')},
+game_proposed:d=>{gProposal={game:d.game,role:'recipient'};renderGPrompt()},
+game_proposal_sent:d=>{gProposal={game:d.game,role:'proposer'};renderGPrompt()},
+game_declined:d=>{gProposal=null;renderGPrompt();addMsg(d.reason==='timeout'?gs()[5]:gs()[4],'sys')},
+game_proposal_expired:()=>{gProposal=null;renderGPrompt()},
+game_proposal_cancelled:()=>{gProposal=null;renderGPrompt();addMsg(gs()[10],'sys')},
+game_started:d=>{gProposal=null;renderGPrompt();gState[d.game]={...(gState[d.game]||{}),round:d.round,question:d.question,myPick:undefined,result:null,
+status:'Choose — the stranger cannot see your pick.'};
+curGame=d.game;document.querySelectorAll('.gtab').forEach(x=>x.classList.toggle('on',x.dataset.g===d.game));
+$('gPanel').classList.add('on');renderGame()},
+game_pick_locked:()=>{},
+game_partner_picked:d=>{const g=gState[d.game]||{};
+if(g.myPick===undefined){g.status='The stranger has chosen. Your turn.';gState[d.game]=g;if(curGame===d.game)renderGame()}},
+game_result:d=>{const g=gState[d.game]=gState[d.game]||{};g.score=d.score;g.round=d.round;
+if(d.game==='wyr')g.result=d.same?`Same choice. You both picked “${d.question[d.yourPick]}”.`
+:`You: “${d.question[d.yourPick]}” · Stranger: “${d.question[d.theirPick]}”`;
+else if(d.game==='rps'){const e={rock:'Rock',paper:'Paper',scissors:'Scissors'};
+g.result=d.same?`Draw — both ${e[d.yourPick]}`
+:((d.yourPick==='rock'&&d.theirPick==='scissors')||(d.yourPick==='paper'&&d.theirPick==='rock')||(d.yourPick==='scissors'&&d.theirPick==='paper'))
+?`You win — ${e[d.yourPick]} beats ${e[d.theirPick]}`:`The stranger wins with ${e[d.theirPick]} against your ${e[d.yourPick]}`}
+else{const dm=Math.abs(d.yourPick-d.target),dt=Math.abs(d.theirPick-d.target);
+g.result=`The secret was ${d.target}. You picked ${d.yourPick}, the stranger picked ${d.theirPick} — `
++(dm===dt?'a draw.':dm<dt?'you win.':'the stranger wins.')}
+if(curGame===d.game)renderGame();
+addMsg(' '+g.result,'sys')},
+media_requested:d=>{mediaState={role:'recipient',meta:d.meta};renderPPrompt()},
+media_request_sent:d=>{if(mediaState)mediaState.meta=d.meta;renderPPrompt()},
+media_accepted:async()=>{const st=mediaState;mediaState=null;renderPPrompt();
+if(st&&st.blob){try{await sendMediaChunks(st.blob,st.meta)}catch(e){addMsg(ps()[12],'sys')}}},
+media_declined:d=>{mediaState=null;renderPPrompt();addMsg(d.reason==='timeout'?ps()[8]:ps()[7],'sys')},
+media_request_expired:()=>{mediaState=null;renderPPrompt()},
+media_request_cancelled:()=>{mediaState=null;renderPPrompt();addMsg(ps()[9],'sys')},
+media_chunk:d=>{
+if(d.seq===0){const m=d.meta||{};
+if(!MEDIA_MIMES.has(m.mime)||!(m.size>0)||m.size>MEDIA_MAX_BYTES||!(d.total>=1)||d.total>64)return;
+mediaIncoming={meta:m,parts:[],got:0,bytes:0,total:d.total,prog:addMsg(ps()[10].replace('{p}','0'),'sys')}}
+if(!mediaIncoming||d.seq!==mediaIncoming.got||d.total!==mediaIncoming.total||typeof d.data!=='string'||d.data.length>400000)return;
+try{const bin=atob(d.data);const buf=new Uint8Array(bin.length);
+for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+mediaIncoming.bytes+=buf.length;
+if(mediaIncoming.bytes>mediaIncoming.meta.size){mediaIncoming.prog.remove();mediaIncoming=null;return}
+mediaIncoming.parts[d.seq]=buf;mediaIncoming.got++;
+mediaIncoming.prog.textContent=ps()[10].replace('{p}',String(Math.round(mediaIncoming.got/d.total*100)));
+if(d.done){const inc=mediaIncoming;mediaIncoming=null;inc.prog.remove();
+const url=URL.createObjectURL(new Blob(inc.parts,{type:inc.meta.mime}));mediaUrls.push(url);
+addMediaMsg(url,inc.meta,'them')}}catch(e){mediaIncoming=null}},
+chat_ended:d=>{histEnd();clearChat();showEnded(d.reason,d.byYou,d.chatAgainMs)} /* wipe first, modal after */,
+chat_again_requested:()=>$('againHint').textContent='The stranger wants to chat again — tap “Chat again”.',
+chat_again_unavailable:()=>{$('againBtn').disabled=true;$('againHint').textContent='The stranger has moved on.'},
+chat_again_expired:()=>{$('againBtn').disabled=true;$('againHint').textContent='The chat-again window has closed.'},
+social_requested:d=>{socialIn=true;
+$('socText').innerHTML=`The stranger wants to swap <b>${esc(d.platform)}</b>. Add yours and both are revealed; decline and nothing is shared.`;
+$('socSend').textContent='Agree — reveal both';$('socModal').classList.add('on')},
+social_waiting:()=>{},
+social_declined:()=>addMsg('Swap declined — nothing was shared.','sys'),
+social_revealed:d=>addMsg(`Social swap: Their ${d.platform}: ${d.handle}`,'sys'),
+};
+$('menuBtn').onclick=()=>$('menuPanel').classList.toggle('on');
+const INFO={safety:['Safety','Stranger Anywhere is 18+ only. Adults can speak freely here, including strong language — there is no profanity filter. You are always in control: Skip or Block anyone, any time, and a blocked person is not matched with you again on this device (blocks are stored on your device; a new device or cleared site data starts fresh). Block ends the chat and that person is not matched with you again on this device; for anything illegal use the authorities listed on /safety. Full safety and grievance page: /safety Hard lines: no minors, nothing illegal, no threats of violence, no doxxing other people. Think before sharing personal details — the other person keeps their own copy of the chat.'],
+terms:['Terms','By using Stranger Anywhere you confirm you are 18 or older. Speak freely; strong language between adults is allowed. No minors, no illegal content or activity, no threats of violence, no doxxing others, no spam flooding. We may end chats and block users who break these hard lines.'],
+privacy:['Privacy','Stranger Anywhere has no accounts. Messages pass through our server only to reach the other person and are never stored there. Chats delete themselves when they end, from this device too — unless you turn on “Keep chats on this device” in History, in which case your copy lives only in this browser and you can delete any chat or all of it there. Passport and preferences live only in this browser. One honest exception: a random device id stored in this browser is sent only as a hash, used so your blocks persist across sessions. Your IP address itself is never stored. The other person has their own copy of your conversation. If ads are ever enabled, they are labelled, closable, and never based on what you say in chat.']};
+document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const[iT,iX]=INFO[b.dataset.info];$('infoTitle').textContent=iT;$('infoText').textContent=iX;$('infoModal').classList.add('on')});
+$('infoClose').onclick=()=>$('infoModal').classList.remove('on');
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.dataset.screen=id;window.scrollTo(0,0)}
+window.goHome=e=>{e.preventDefault();show('home');return false};
+/* CSP: no inline handlers anywhere — delegated clicks for dynamic buttons. */
+document.addEventListener('click',e=>{
+const pk=e.target.closest('[data-pick]');if(pk&&!pk.disabled){const v=pk.dataset.pick;window.pick(/^\d+$/.test(v)?Number(v):v);return}
+const ac=e.target.closest('[data-act]');if(ac&&window[ac.dataset.act])window[ac.dataset.act]()});
+$('logoHome').addEventListener('click',e=>window.goHome(e));
+/* Tab close / bfcache: wipe chat from DOM so Back/restore can never resurrect it. */
+window.addEventListener('pagehide',()=>{histEnd();clearChat()});
+window.addEventListener('pageshow',e=>{if(e.persisted){clearChat();hideEnded();show('home')}});
+applyI18n();initAds();
+fetch('/api/stats').then(r=>r.json()).then(d=>setOnline(d.online)).catch(()=>{});
+</script>
+</body>
+</html>
