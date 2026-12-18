@@ -66,6 +66,7 @@ try {
   for (let i = 0; i < 120; i++) { try { const r = await fetch(BASE + '/api/stats'); if (r.ok) break; } catch {} await sleep(500); }
   const page = await fetch(BASE + '/'); const html = await page.text();
   ok('page has swipe-reply + voice call + E2EE', html.includes('attachSwipe') && html.includes('callBtn') && html.includes('End-to-end encrypted'));
+  ok('voice call button visible in chat header, not buried in menu', html.indexOf('class="callbtn" id="callBtn"') > html.indexOf('class="topbar"') && html.indexOf('class="callbtn" id="callBtn"') < html.indexOf('id="menuPanel"') && html.includes('callBtnLabel'));
   ok('microphone allowed for self only', (page.headers.get('permissions-policy') || '').includes('microphone=(self)'));
 
   // 5 clients: two rooms + one waiting (odd count is honest, not stuck pairs)
