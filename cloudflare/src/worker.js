@@ -178,7 +178,8 @@ export class Matchmaker {
     this.nextAlarmAt = 0;        // avoid redundant setAlarm storage writes
     this.ipSessions = new Map(); // ip -> live session count (abuse cap)
     this.ipConns = new Map();    // ip -> live socket count incl. unjoined
-    this.presence = new Map();   // landing tab id -> expiry (in-memory only, never persisted)
+    this.presence = new Map();   // browser presence id -> expiry (in-memory only, never persisted)
+    this.socketPresence = new Map(); // clientId -> presence id, so queue+landing count once
     this.maxClients = Number(env.MAX_CLIENTS) || MAX_CLIENTS_DEFAULT;
     this.maxPerIp = Number(env.MAX_PER_IP) || MAX_PER_IP_DEFAULT;
     // Auto ping/pong without waking the DO from hibernation.
@@ -211,6 +212,7 @@ export class Matchmaker {
           this.ipSessions.set(att.countedIp, (this.ipSessions.get(att.countedIp) || 0) + 1);
         if (att && att.clientId && this.client(att.clientId)) {
           this.sockets.set(att.clientId, ws);
+          if (att.presenceId) this.socketPresence.set(att.clientId, att.presenceId);
           this.state.clients[att.clientId].disconnectedAt = null;
         }
       }
@@ -245,12 +247,15 @@ export class Matchmaker {
   client(id) { return typeof id === 'string' && UUID_RE.test(id) && Object.hasOwn(this.state.clients, id) ? this.state.clients[id] : null; }
   connected(c) { return !!(c && this.sockets.has(c.id)); }
   onlineCount() {
-    // Real people on the site: joined sockets, plus landing tabs still
-    // solving the human check (heartbeat). A queued user is both, so
-    // take the max, never the sum — no inflated/fake count.
+    // Exact people: union of fresh landing heartbeats and joined sockets,
+    // keyed by the same per-browser presence id. The old max(sockets,
+    // presence) over-counted whenever a stale heartbeat (45s, no leave
+    // signal) or an extra tab lingered: 2 people showed as 3.
     const t = now();
     for (const [id, exp] of this.presence) if (exp <= t) this.presence.delete(id);
-    return Math.max(this.sockets.size, this.presence.size);
+    const people = new Set(this.presence.keys());
+    for (const id of this.sockets.keys()) people.add(this.socketPresence.get(id) || ('sock:' + id));
+    return people.size;
   }
   partnerOf(c) {
     if (!c || !c.roomId) return null;
@@ -406,7 +411,7 @@ export class Matchmaker {
         'gameProposalCount','chatAgain','social','socialNotifiedAt']) rekey(room[k]);
       for (const g of Object.values(room.games || {})) { rekey(g.picks); rekey(g.score); }
     }
-    this.sockets.delete(oldId);
+    this.sockets.delete(oldId); this.socketPresence.delete(oldId);
   }
   tryMatch() {
     const { queue } = this.state;
@@ -509,7 +514,7 @@ export class Matchmaker {
     if (c.inviteCode) { delete this.state.invites[c.inviteCode]; c.inviteCode = null; }
     if (c.roomId) this.leaveRoom(c, 'left');
     delete this.state.clients[c.id];
-    this.sockets.delete(c.id);
+    this.sockets.delete(c.id); this.socketPresence.delete(c.id);
   }
   joinQueue(c) {
     if (c.state === 'chat') return;
@@ -899,10 +904,13 @@ export class Matchmaker {
     if (url.pathname === '/api/presence' && request.method === 'POST') {
       if (this.rateLimited('stats', request.headers.get('x-msa-ip') || 'unknown'))
         return Response.json({ error: 'rate_limited' }, { status: 429 });
-      let tab = '';
-      try { tab = String((await request.json()).tab || ''); } catch {}
+      let tab = '', leave = false;
+      try { const b = await request.json(); tab = String(b.tab || ''); leave = b.leave === true; } catch {}
       if (!UUID_RE.test(tab)) return Response.json({ error: 'bad_tab' }, { status: 400 });
-      if (this.presence.size < 50000) this.presence.set(tab, now() + 45000);
+      // Leave beacon on pagehide removes instantly; 25s expiry (10s poll)
+      // is only the backstop for a killed tab that never got to say bye.
+      if (leave) this.presence.delete(tab);
+      else if (this.presence.size < 50000 || this.presence.has(tab)) this.presence.set(tab, now() + 25000);
       return Response.json({ online: this.onlineCount(), inQueue: this.state.queue.length });
     }
     if (url.pathname === '/api/stats') {
@@ -1040,6 +1048,7 @@ export class Matchmaker {
         c.tokenExpiresAt = now() + SESSION_TOKEN_MS;
       }
       att.clientId = c.id;
+      if (typeof msg.tab === 'string' && UUID_RE.test(msg.tab)) { att.presenceId = msg.tab; this.socketPresence.set(c.id, msg.tab); }
       att.countedIp = att.ip;
       ws.serializeAttachment(att);
       this.ipSessions.set(att.ip, (this.ipSessions.get(att.ip) || 0) + 1);
@@ -1084,7 +1093,7 @@ export class Matchmaker {
     const c = att.clientId ? this.client(att.clientId) : null;
     if (!c) return;
     if (this.sockets.get(c.id) !== ws) return; // stale socket; live one remains
-    this.sockets.delete(c.id);
+    this.sockets.delete(c.id); this.socketPresence.delete(c.id);
     if (att.countedIp) {
       const n = (this.ipSessions.get(att.countedIp) || 1) - 1;
       if (n <= 0) this.ipSessions.delete(att.countedIp); else this.ipSessions.set(att.countedIp, n);

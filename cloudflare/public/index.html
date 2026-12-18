@@ -845,7 +845,7 @@ es.onclose=()=>{clearInterval(wsPing);for(const res of wsPending.values())res({o
 if(gen!==esGen||sessionReplaced)return;scheduleReconnect(gen)};
 clearInterval(wsPing);wsPing=setInterval(()=>{if(es&&es.readyState===1)es.send('ping')},25000);
 const turnstileToken=await tokenP;
-const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),then:intent||null});
+const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),tab:tabId,then:intent||null});
 if(gen!==esGen)return;
 if(!j.clientId){show('home');
 if(j.error==='turnstile_required'||j.error==='turnstile_failed'){addBusyNotice('Human check did not pass. Solve the check above, then tap Start.');tsConsume();return} /* no auto-retry loop: user solves the visible check first */
@@ -1237,8 +1237,14 @@ $('logoHome').addEventListener('click',e=>window.goHome(e));
 window.addEventListener('pagehide',()=>{histEnd();clearChat()});
 window.addEventListener('pageshow',e=>{if(e.persisted){clearChat();hideEnded();show('home')}});
 applyI18n();initAds();
-let tabId=sessionStorage.getItem('msa_tab');if(!tabId){tabId=crypto.randomUUID?crypto.randomUUID():'123e4567-e89b-42d3-a456-426614174000';sessionStorage.setItem('msa_tab',tabId)}
-const pollStats=()=>fetch('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:tabId})}).then(r=>r.json()).then(d=>{if(typeof d.online==='number')setOnline(d.online)}).catch(()=>{});pollStats();setInterval(pollStats,15000);
+/* Presence id is per BROWSER (localStorage), not per tab: two tabs of the
+   same person are one person online. Heartbeat 10s; pagehide sends a leave
+   beacon so closing the tab drops the count at once, not 45s later. */
+let tabId=null;try{tabId=localStorage.getItem('msa_presence')}catch(e){}
+if(!tabId){tabId=crypto.randomUUID?crypto.randomUUID():'123e4567-e89b-42d3-a456-426614174000';try{localStorage.setItem('msa_presence',tabId)}catch(e){}}
+const pollStats=()=>fetch('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:tabId})}).then(r=>r.json()).then(d=>{if(typeof d.online==='number')setOnline(d.online)}).catch(()=>{});pollStats();setInterval(pollStats,10000);
+window.addEventListener('pagehide',()=>{try{navigator.sendBeacon('/api/presence',new Blob([JSON.stringify({tab:tabId,leave:true})],{type:'application/json'}))}catch(e){}});
+window.addEventListener('pageshow',e=>{if(e.persisted)pollStats()});
 </script>
 </body>
 </html>

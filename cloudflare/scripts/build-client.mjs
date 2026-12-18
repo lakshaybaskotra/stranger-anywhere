@@ -46,7 +46,7 @@ es.onclose=()=>{clearInterval(wsPing);for(const res of wsPending.values())res({o
 if(gen!==esGen||sessionReplaced)return;scheduleReconnect(gen)};
 clearInterval(wsPing);wsPing=setInterval(()=>{if(es&&es.readyState===1)es.send('ping')},25000);
 const turnstileToken=await tokenP;
-const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),then:intent||null});
+const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),tab:tabId,then:intent||null});
 if(gen!==esGen)return;
 if(!j.clientId){show('home');
 if(j.error==='turnstile_required'||j.error==='turnstile_failed'){addBusyNotice('Human check did not pass. Solve the check above, then tap Start.');tsConsume();return} /* no auto-retry loop: user solves the visible check first */
