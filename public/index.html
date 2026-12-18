@@ -53,7 +53,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(250,247,241,.96);border-
 .cta:disabled{background:#e7e0d4;color:#6f675c;cursor:not-allowed}
 .cta.small{width:auto;padding:10px 18px;font-size:14px;border-radius:999px;min-height:44px}
 main{max-width:780px;margin:0 auto;padding:0 20px}
-.screen{display:none}.screen.on{display:block;animation:rise .22s var(--ease)}
+.screen{display:none}.screen.on{display:block;animation:rise .22s var(--ease)}body.instant .screen.on{animation:none}
 .hero{max-width:580px;margin:0 auto;padding:10vh 0 28px}
 h1{font-family:var(--serif);font-weight:600;font-size:clamp(40px,7vw,58px);line-height:1.05;letter-spacing:-.015em;margin:0 0 18px;text-wrap:balance}
 .sub{color:var(--mut);font-size:17px;line-height:1.6;margin:0 0 30px;max-width:34em}
@@ -900,12 +900,20 @@ $('invLink').onclick=copyInvite;
 const shareSite=async()=>{const url=location.origin+location.pathname;const data={title:'Stranger Anywhere',text:'Talk to a stranger, anywhere in the world. Anonymous, no sign-up.',url};
 try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(url);$('shareQ').textContent='Link copied — send it to a friend'}}catch(e){}};
 $('shareQ').onclick=shareSite;$('shareBtn').onclick=shareSite;
-function cancelQueueNow(){queueWanted=false;cancelPending=true;clearInterval(qTimer);
+let cancelTapAt=0;
+function cancelQueueNow(){if(document.body.dataset.screen!=='queue'&&!queueWanted)return;
+queueWanted=false;cancelPending=true;clearInterval(qTimer);
 if(window.__clearQueueIntent)window.__clearQueueIntent();
-$('invRow').classList.remove('on');show('home');
-Promise.allSettled([act('cancel_queue'),act('cancel_invite')]).then(rs=>{
-if(rs.every(r=>r.status==='fulfilled'&&r.value&&r.value.ok))cancelPending=false})}
-$('cancelQ').onclick=cancelQueueNow;
+$('invRow').classList.remove('on');show('home',true);
+/* server cleanup AFTER home has painted, so fetches never compete
+   with the tap: perceived back-navigation is one frame, not a wait */
+setTimeout(()=>{Promise.allSettled([act('cancel_queue'),act('cancel_invite')]).then(rs=>{
+if(rs.every(r=>r.status==='fulfilled'&&r.value&&r.value.ok))cancelPending=false})},0)}
+/* fire on finger-down, not finger-up+click: a tap's release can lag
+   100ms+ on phones, which read as 'Cancel is slow' even though the
+   handler itself was synchronous */
+$('cancelQ').addEventListener('pointerdown',e=>{cancelTapAt=Date.now();cancelQueueNow()});
+$('cancelQ').onclick=()=>{if(Date.now()-cancelTapAt>600)cancelQueueNow()};
 
 /* ---------------- end-to-end encryption ----------------
    Per-chat ECDH P-256 keypair generated on this device; only the public
@@ -1470,7 +1478,7 @@ terms:['Terms','By using Stranger Anywhere you confirm you are 18 or older. Spea
 privacy:['Privacy','Stranger Anywhere has no accounts. Text, quote-replies, photos/videos and call signaling are end-to-end encrypted (per-chat ECDH + AES-GCM): our server relays ciphertext only, cannot read them, and never stores them; keys exist only in the two browsers and are deleted when the chat ends. Honest limits: the server still sees metadata (that a chat exists, timing, sizes, countries), there is no identity verification, and a malicious server could try to substitute keys — compare the safety code shown in chat on both screens to rule that out. Games, icebreakers and Social Swap handles are not end-to-end encrypted. Chats delete themselves when they end, from this device too — unless you turn on “Keep chats on this device” in History, in which case your copy lives only in this browser and you can delete any chat or all of it there. Voice and video calls are peer-to-peer (WebRTC) only after both sides accept — camera and mic stay off until then: audio/video never passes through or is stored on our server and is not recorded by us — but a peer-to-peer connection can reveal your network (IP) address to the other person, so decline if that matters to you. Passport and preferences live only in this browser. One honest exception: a random device id stored in this browser is sent only as a hash, used so your blocks persist across sessions. Your IP address itself is never stored. The other person has their own copy of your conversation. If ads are ever enabled, they are labelled, closable, and never based on what you say in chat.']};
 document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const[iT,iX]=INFO[b.dataset.info];$('infoTitle').textContent=iT;$('infoText').textContent=iX;$('infoModal').classList.add('on')});
 $('infoClose').onclick=()=>$('infoModal').classList.remove('on');
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.dataset.screen=id;window.scrollTo(0,0)}
+function show(id,instant){if(instant)document.body.classList.add('instant');document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.dataset.screen=id;window.scrollTo(0,0);if(instant)requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('instant')))}
 window.goHome=async e=>{if(e)e.preventDefault();
 const scr=document.body.dataset.screen;
 if(scr==='chat'){if(!await confirmBox('Go home?','This chat will end and delete itself, including its encryption keys.','End chat & go home'))return false;

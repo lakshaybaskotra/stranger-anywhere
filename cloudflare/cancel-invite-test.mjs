@@ -23,9 +23,12 @@ const shell = readFileSync(join(pubDir, 'index.html'), 'utf8');
 
 const cancelFn = canon.slice(canon.indexOf('function cancelQueueNow'), canon.indexOf("$('cancelQ').onclick"));
 ok('cancel goes home before server cleanup',
-  cancelFn.indexOf("show('home')") > -1 &&
-  cancelFn.indexOf("show('home')") < cancelFn.indexOf("act('cancel_queue')"), cancelFn);
+  cancelFn.indexOf("show('home',true)") > -1 &&
+  cancelFn.indexOf("show('home',true)") < cancelFn.indexOf("act('cancel_queue')"), cancelFn);
 ok('cancel does not await acks', !/await act\('cancel_/.test(cancelFn));
+ok('cancel fires on pointerdown, not click release', canon.includes("addEventListener('pointerdown'") && canon.includes('cancelTapAt'));
+ok('cancel home has no rise animation', canon.includes('body.instant .screen.on{animation:none}') && canon.includes("show('home',true)"));
+ok('server cleanup deferred past paint', /show\('home',true\);[\s\S]{0,300}setTimeout\(\(\)=>\{Promise\.allSettled/.test(canon));
 ok('cancel clears reconnect queue intent', canon.includes('__clearQueueIntent') && built.includes('__clearQueueIntent'));
 ok('offline cancel replayed on hello', /hello:d=>\{[^}]*cancelPending/.test(canon));
 ok('matched after cancel does not drag user into chat',
