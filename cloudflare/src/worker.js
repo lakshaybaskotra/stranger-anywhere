@@ -1444,10 +1444,12 @@ export default {
       headers.set('Cache-Control', 'public, max-age=31536000, immutable');
       headers.set('Content-Type', url.pathname.endsWith('.js')
         ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8');
-    } else if (url.pathname === '/sw.js')
+    } else if (url.pathname === '/sw.js') {
+      // SW must never be HTTP-cached, or a broken SW (Safari null-response
+      // bug, 2026-12-18) can never be replaced on stuck clients.
       headers.set('Content-Type', 'text/javascript; charset=utf-8');
-    else if (url.pathname === '/sw.js')
-      headers.set('Cache-Control', 'no-cache');
+      headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
     else if (/^\/(icon-.*\.png|og\.png|manifest\.webmanifest)$/.test(url.pathname))
       headers.set('Cache-Control', 'public, max-age=86400');
     return new Response(request.method === 'HEAD' ? null : asset.body,

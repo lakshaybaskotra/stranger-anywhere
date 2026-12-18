@@ -91,8 +91,8 @@ writeFileSync(new URL(jsName, pubDir), js);
 out = out.replace(styleM[0], `<link rel="stylesheet" href="/${cssName}">`)
          .replace(scriptM[0], `<script src="/${jsName}" defer></script>`);
 /* Service worker with a cache name tied to this build's assets. */
-const sw = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
-  .replace('__CACHE__', 'sa-' + hash(css + js));
+const swSrc = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
+const sw = swSrc.replace('__CACHE__', 'sa-' + hash(css + js + swSrc));
 writeFileSync(new URL('sw.js', pubDir), sw);
 writeFileSync(new URL('../public/index.html', import.meta.url), out);
 console.log('cloudflare/public/index.html written', out.length, 'bytes;',
