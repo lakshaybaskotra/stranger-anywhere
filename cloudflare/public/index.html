@@ -124,7 +124,7 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4vw,38px);lette
 .flag-head{width:36px;height:27px;border-radius:4px}
 .flag-inline{width:24px;height:18px;vertical-align:-4px;margin:0 2px}
 .flag-small{width:20px;height:15px;vertical-align:-2px;margin-inline-end:2px}
-.pinfo span{font-size:13.5px;color:var(--mut)}
+.pinfo>span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skip{flex:none;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 20px;font-weight:720;min-height:48px}
 .skip:hover{background:var(--acc-d)}
 .callbtn{flex:none;display:inline-flex;align-items:center;gap:7px;background:#fff;color:var(--acc-d);border:1.5px solid var(--acc);border-radius:999px;padding:11px 16px;font-weight:760;font-size:14px;min-height:48px;cursor:pointer}
@@ -188,17 +188,32 @@ body[data-screen="chat"] .app{height:calc(100dvh - 66px);min-height:0}
 .numgrid .choice{min-width:0;padding:13px 0}
 .gstatus{color:var(--mut);font-size:13.5px;margin-top:12px;line-height:1.55}
 .gscore{font-weight:800;color:var(--txt);font-variant-numeric:tabular-nums}
-.composer{display:flex;gap:9px;padding-top:14px;padding-bottom:env(safe-area-inset-bottom)}
-.composer input{flex:1;min-width:0;border:1px solid #d8cfc0;border-radius:999px;padding:15px 19px;font-size:16px;background:#fff;color:var(--txt);outline:none;min-height:54px}
-.send{width:54px;flex:none;background:var(--acc);color:#fff;border:0;border-radius:50%;font-size:20px;font-weight:800;min-height:54px}
+body[data-screen="chat"] .app{padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.e2eelabel{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:var(--ok);margin-top:2px}
+.e2eelabel svg{width:12px;height:12px;flex:none}
+.homebtn{flex:none;display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--txt);border:1px solid #d8cfc0;border-radius:999px;padding:10px 14px;font-weight:720;font-size:13.5px;min-height:44px}
+.homebtn:hover{border-color:var(--acc);background:var(--acc-soft)}
+.homebtn svg{width:16px;height:16px;flex:none}
+.composer{display:flex;gap:8px;align-items:center;padding-top:8px}
+.inputwrap{flex:1;min-width:0;display:flex;align-items:center;background:#fff;border:1px solid #d8cfc0;border-radius:999px;min-height:52px;padding-inline-end:4px}
+.inputwrap:focus-within{box-shadow:0 0 0 3px rgba(178,60,16,.16);border-color:var(--acc)}
+.composer input{flex:1;min-width:0;border:0;background:transparent;padding:13px 4px 13px 18px;font-size:16px;color:var(--txt);outline:none;min-height:50px}
+[dir="rtl"] .composer input{padding:13px 18px 13px 4px}
+.attachbtn{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center}
+.attachbtn:hover{background:#f1eadd;color:var(--txt)}
+.attachbtn svg{width:24px;height:24px;transition:transform .18s var(--ease)}
+.attachbtn[aria-expanded="true"] svg{transform:rotate(45deg)}
+.send{width:52px;height:52px;flex:none;background:var(--acc);color:#fff;border:0;border-radius:50%;font-size:20px;font-weight:800}
 .send:hover{background:var(--acc-d)}
-.menuwrap{display:flex;flex-direction:column;align-items:center}
-#menuBtn{background:none;border:0;color:var(--mut);font-size:13px;font-weight:650;padding:10px 16px;min-height:44px;border-radius:10px}
-#menuBtn:hover{color:var(--txt);background:#f1eadd}
-.actions{display:none;justify-content:center;gap:2px;padding-top:4px;flex-wrap:wrap}
-.actions.on{display:flex;animation:rise .18s var(--ease)}
-.actions button{background:none;border:0;color:var(--mut);font-size:13px;font-weight:650;padding:9px 12px;border-radius:10px;min-height:44px}
-.actions button:hover{color:var(--txt);background:#f1eadd}
+.attachsheet{display:none;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 10px 10px;box-shadow:0 14px 34px -18px rgba(60,40,20,.35)}
+.attachsheet.on{display:block;animation:rise .18s var(--ease)}
+.sheetgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sheetgrid button{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;border-radius:14px;padding:10px 2px 8px;font-size:12.5px;font-weight:650;color:var(--txt);min-height:72px}
+.sheetgrid button:hover{background:#f1eadd}
+.sheetgrid .sic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc-d)}
+.sheetgrid .sic svg{width:22px;height:22px}
+.sheetgrid button.danger{color:var(--acc-d)}
+@media(max-width:560px){.sheetgrid{grid-template-columns:repeat(4,1fr)}.callbtn span{display:none}.callbtn{padding:10px}.homebtn span{display:none}.homebtn{padding:10px}}
 .back{position:fixed;inset:0;background:rgba(35,26,18,.48);display:none;place-items:center;padding:16px;z-index:30}
 .back.on{display:grid;animation:fade .16s var(--ease)}
 .back.on .modal{animation:pop .2s var(--ease)}
@@ -360,7 +375,8 @@ html[lang="ur"] h1{line-height:1.5}
 <section class="screen" id="s-chat"><div class="app">
 <div class="chat">
 <div class="topbar">
-<div class="pinfo"><b id="pTitle">Stranger</b><span id="pSub"></span></div>
+<div class="pinfo"><b id="pTitle">Stranger</b><span id="pSub"></span><span class="e2eelabel" id="e2eeLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="e2eeLabelText">End-to-end encrypted</span></span></div>
+<button class="homebtn" id="homeBtn" type="button" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg><span>Home</span></button>
 <button class="callbtn" id="callBtn" type="button" aria-label="Voice call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="callBtnLabel">Voice call</span></button>
 <button class="skip" id="nextBtn" data-t="skip"></button>
 </div>
@@ -383,17 +399,11 @@ html[lang="ur"] h1{line-height:1.5}
 <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/webm,video/quicktime" hidden>
 <div class="replybar" id="replyBar"><p id="replyText"></p><button type="button" id="replyCancel" aria-label="Cancel reply">×</button></div>
 <audio id="callAudio" autoplay playsinline hidden></audio>
+<div class="attachsheet" id="attachSheet" role="menu" aria-label="Attach and more"><div class="sheetgrid"><button id="photoBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><span>Photo</span></button><button id="videoBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3v10l-7-3"/></svg></span><span>Video</span></button><button id="sheetCallBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span>Voice call</span></button><button id="gBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor"/></svg></span><span>Games</span></button><button id="socBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><span>Social swap</span></button><button id="homeSheetBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg></span><span>Home</span></button><button id="blockBtn" type="button" class="danger"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.5 5.5 13 13"/></svg></span><span>Block</span></button></div></div>
 <form class="composer" id="composer">
-<input id="mInput" name="message" maxlength="10000" autocomplete="off" enterkeyhint="send" aria-label="Message">
+<div class="inputwrap"><input id="mInput" name="message" maxlength="10000" autocomplete="off" enterkeyhint="send" aria-label="Message"><button class="attachbtn" id="attachBtn" type="button" aria-label="Attach photo, video or more" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <button class="send" type="submit" aria-label="Send">↑</button>
 </form>
-<div class="menuwrap"><button id="menuBtn" aria-haspopup="true">Menu</button>
-<div class="actions" id="menuPanel">
-<button id="photoBtn"></button>
-<button id="gBtn" data-t="games"></button>
-<button id="socBtn" data-t="social"></button>
-<button id="blockBtn" data-t="block"></button>
-</div></div>
 </div>
 </div></section>
 </main>
@@ -652,7 +662,7 @@ document.querySelector('[data-t="sub"]').textContent=hs()[9];
 document.querySelector('[data-t="gate"]').textContent=hs()[10];
 document.querySelector('[data-t="endedText"]').textContent=hs()[11];
 $('customTag').placeholder=t('tagPh');$('mInput').placeholder=t('placeholder');
-$('photoBtn').textContent=ps()[0];renderPPrompt();if(typeof renderCall==='function')renderCall();
+renderPPrompt();if(typeof renderCall==='function')renderCall();
 if(inviteCode)$('startBtn').textContent=t('joinPrivate');
 renderNotice(); /* a visible notice follows a language switch */
 if(againWaiting)$('againBtn').textContent=ns()[4];
@@ -918,7 +928,7 @@ $('cancelQ').onclick=async()=>{clearInterval(qTimer);await act('cancel_queue');a
 let e2ee=null; /* {priv,pubJwk,partnerPub,key,ready,outbox:[]} */
 const b64=buf=>{const u=new Uint8Array(buf);let x='';for(let i=0;i<u.length;i+=32768)x+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(x)};
 const unb64=x=>{const bin=atob(x);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
-async function e2eeStart(){e2ee={priv:null,pubJwk:null,partnerPub:null,key:null,ready:false,outbox:[]};
+async function e2eeStart(){$('e2eeLabelText').textContent='Securing chat…';e2ee={priv:null,pubJwk:null,partnerPub:null,key:null,ready:false,outbox:[]};
 try{const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
 if(!e2ee)return;e2ee.priv=kp.privateKey;
 e2ee.pubJwk=await crypto.subtle.exportKey('jwk',kp.publicKey);
@@ -928,7 +938,7 @@ async function e2eeMaybeReady(){if(!e2ee||e2ee.ready||!e2ee.priv||!e2ee.partnerP
 try{const pub=await crypto.subtle.importKey('jwk',e2ee.partnerPub,{name:'ECDH',namedCurve:'P-256'},false,[]);
 e2ee.key=await crypto.subtle.deriveKey({name:'ECDH',public:pub},e2ee.priv,
 {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-e2ee.ready=true;
+e2ee.ready=true;$('e2eeLabelText').textContent='End-to-end encrypted';
 const both=[e2ee.pubJwk.x+e2ee.pubJwk.y,e2ee.partnerPub.x+e2ee.partnerPub.y].sort().join('|');
 const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(both));
 const code=[...new Uint8Array(digest).slice(0,4)].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
@@ -994,7 +1004,7 @@ d.innerHTML=countryLine(c);$('msgs').insertBefore(d,$('typing'));scrollMsgs(true
 function clearChat(){/* instant wipe: transcript, media, draft, prompts — nothing of the chat stays on screen/DOM */
 [...$('msgs').querySelectorAll('.msg')].forEach(m=>{m.querySelectorAll('video').forEach(v=>{try{v.pause();v.removeAttribute('src');v.load()}catch(e){}});m.remove()});
 $('typing').classList.remove('on');$('mInput').value='';$('iceText').textContent='';$('socHandle').value='';
-$('socModal').classList.remove('on');$('menuPanel').classList.remove('on');socialIn=false;
+$('socModal').classList.remove('on');closeSheet();socialIn=false;
 gState={};gProposal=null;renderGPrompt();mediaState=null;mediaIncoming=null;renderPPrompt();
 mediaUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));$('gPanel').classList.remove('on');renderGame();clearReply();endCallLocal();e2ee=null}
 function renderGPrompt(){const el=$('gPrompt');
@@ -1027,13 +1037,13 @@ if(e2ee&&e2ee.ready)sendEnc();else{addMsg('🔒 Securing chat… your message wi
 $('newIce').onclick=()=>act('icebreaker_new');
 let skipping=false;
 $('nextBtn').onclick=async()=>{skipping=true;await act('skip');startQueue()}; /* skip = instant next random stranger, no modal */
-$('gBtn').onclick=()=>$('gPanel').classList.toggle('on');
+$('gBtn').onclick=()=>{closeSheet();$('gPanel').classList.toggle('on')};
 function confirmBox(title,text,yes){return new Promise(res=>{$('cfTitle').textContent=title;$('cfText').textContent=text;
 $('cfYes').textContent=yes;$('cfModal').classList.add('on');
 $('cfYes').onclick=()=>{$('cfModal').classList.remove('on');res(true)};
 $('cfNo').onclick=()=>{$('cfModal').classList.remove('on');res(false)}})}
-$('blockBtn').onclick=async()=>{if(await confirmBox(' Block this stranger?','The chat will end and this person will not be matched with you again on this device.','Block & end')){rememberBlock();act('block')}};
-$('socBtn').onclick=()=>{socialIn=false;
+$('blockBtn').onclick=async()=>{closeSheet();if(await confirmBox(' Block this stranger?','The chat will end and this person will not be matched with you again on this device.','Block & end')){rememberBlock();act('block')}};
+$('socBtn').onclick=()=>{closeSheet();socialIn=false;
 $('socText').innerHTML='Your handle is revealed <b>only if you both agree</b>. Social Swap unlocks after 10 messages or 1 finished game.';
 $('socSend').textContent='Offer swap';$('socModal').classList.add('on')};
 $('socCancel').onclick=()=>{$('socModal').classList.remove('on');if(socialIn)act('social_decline')};
@@ -1079,7 +1089,11 @@ el.classList.add('on')}
 window.acceptMedia=async()=>{const r=await act('media_accept');mediaState=null;renderPPrompt();if(!r.ok)addMsg(ps()[8],'sys')};
 window.declineMedia=async()=>{await act('media_decline');mediaState=null;renderPPrompt()};
 window.cancelMedia=async()=>{if(mediaState&&mediaState.role==='proposer')await act('media_cancel');mediaState=null;renderPPrompt()};
-$('photoBtn').onclick=()=>$('photoFile').click();
+const closeSheet=()=>{$('attachSheet').classList.remove('on');$('attachBtn').setAttribute('aria-expanded','false')};
+$('attachBtn').onclick=()=>{const on=$('attachSheet').classList.toggle('on');$('attachBtn').setAttribute('aria-expanded',String(on))};
+document.addEventListener('click',e=>{if($('attachSheet').classList.contains('on')&&!e.target.closest('#attachSheet')&&!e.target.closest('#attachBtn'))closeSheet()});
+$('photoBtn').onclick=()=>{closeSheet();const f=$('photoFile');f.accept='image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif';f.click()};
+$('videoBtn').onclick=()=>{closeSheet();const f=$('photoFile');f.accept='video/mp4,video/webm,video/quicktime';f.click()};
 function addMediaMsg(url,meta,cls){const d=document.createElement('div');d.className='msg photo '+cls;
 let el;
 if(meta.kind==='image'){el=document.createElement('img');el.alt=meta.name}
@@ -1282,7 +1296,7 @@ let stream;try{stream=await getMic()}catch(e){addMsg(callStr()[14],'sys');return
 callState={role:'caller',status:'ringing',pc:null,stream,muted:false,pendingIce:[]};renderCall();
 const r=await act('call_request');
 if(!r.ok){endCallLocal();addMsg(r.error==='cooldown'||r.error==='too_many_proposals'?callStr()[16]:callStr()[10],'sys')}}
-$('callBtn').onclick=startCall;
+$('callBtn').onclick=startCall;$('sheetCallBtn').onclick=()=>{closeSheet();startCall()};
 window.acceptCall=async()=>{if(!callState||callState.status!=='incoming')return;
 let stream;try{stream=await getMic()}catch(e){await act('call_decline');endCallLocal();addMsg(callStr()[14],'sys');return}
 callState.stream=stream;callState.status='connecting';
@@ -1431,7 +1445,7 @@ social_waiting:()=>{},
 social_declined:()=>addMsg('Swap declined — nothing was shared.','sys'),
 social_revealed:d=>addMsg(`Social swap: Their ${d.platform}: ${d.handle}`,'sys'),
 };
-$('menuBtn').onclick=()=>$('menuPanel').classList.toggle('on');
+
 setInterval(()=>{if(callState&&callState.status==='live')renderCall()},1000);renderCall();
 const INFO={safety:['Safety','Stranger Anywhere is 18+ only. Adults can speak freely here, including strong language — there is no profanity filter. You are always in control: Skip or Block anyone, any time, and a blocked person is not matched with you again on this device (blocks are stored on your device; a new device or cleared site data starts fresh). Block ends the chat and that person is not matched with you again on this device; for anything illegal use the authorities listed on /safety. Full safety and grievance page: /safety Hard lines: no minors, nothing illegal, no threats of violence, no doxxing other people. Think before sharing personal details — the other person keeps their own copy of the chat.'],
 terms:['Terms','By using Stranger Anywhere you confirm you are 18 or older. Speak freely; strong language between adults is allowed. No minors, no illegal content or activity, no threats of violence, no doxxing others, no spam flooding. We may end chats and block users who break these hard lines.'],
@@ -1439,7 +1453,14 @@ privacy:['Privacy','Stranger Anywhere has no accounts. Text, quote-replies, phot
 document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const[iT,iX]=INFO[b.dataset.info];$('infoTitle').textContent=iT;$('infoText').textContent=iX;$('infoModal').classList.add('on')});
 $('infoClose').onclick=()=>$('infoModal').classList.remove('on');
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.dataset.screen=id;window.scrollTo(0,0)}
-window.goHome=e=>{e.preventDefault();show('home');return false};
+window.goHome=async e=>{if(e)e.preventDefault();
+const scr=document.body.dataset.screen;
+if(scr==='chat'){if(!await confirmBox('Go home?','This chat will end and delete itself, including its encryption keys.','End chat & go home'))return false;
+try{await act('skip')}catch(err){}histEnd();clearChat();hideEnded()}
+else if(scr==='queue'){clearInterval(qTimer);try{await act('cancel_queue');await act('cancel_invite')}catch(err){}$('invRow').classList.remove('on')}
+show('home');return false};
+$('homeBtn').onclick=()=>window.goHome();
+$('homeSheetBtn').onclick=()=>{closeSheet();window.goHome()};
 /* CSP: no inline handlers anywhere — delegated clicks for dynamic buttons. */
 document.addEventListener('click',e=>{
 const pk=e.target.closest('[data-pick]');if(pk&&!pk.disabled){const v=pk.dataset.pick;window.pick(/^\d+$/.test(v)?Number(v):v);return}
