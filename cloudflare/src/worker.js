@@ -876,6 +876,20 @@ export class Matchmaker {
         this.send(partner, 'message', { enc, at: t }); // ciphertext only
         return { ok: true, delivered: true };
       }
+      case 'reaction': {
+        if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
+        // Emoji reaction rides the E2EE envelope: ciphertext relay only,
+        // never stored, does not count toward social-swap message total.
+        if (typeof body.emoji === 'string' && body.emoji) return { ok: false, error: 'e2ee_required' };
+        const enc = sanitizeEnc(body.enc, 2000);
+        if (!enc) return { ok: false, error: 'e2ee_required' };
+        const t = now();
+        c.rxnTimes = (c.rxnTimes || []).filter(x => t - x < 60000);
+        if (c.rxnTimes.length >= 60) return { ok: false, error: 'rate_limited' };
+        c.rxnTimes.push(t);
+        this.send(partner, 'reaction', { enc });
+        return { ok: true };
+      }
       case 'e2ee_key': {
         if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
         const pub = body.pub;
@@ -1236,7 +1250,7 @@ export class Matchmaker {
     ack(result);
     // Message/typing are ephemeral: relayed live, never persisted, and they
     // must not trigger storage writes or alarm rescans at scale.
-    if (msg.type !== 'typing' && msg.type !== 'message' && msg.type !== 'media_chunk' && msg.type !== 'call_signal') { this.save(); await this.scheduleAlarm(); }
+    if (msg.type !== 'typing' && msg.type !== 'message' && msg.type !== 'reaction' && msg.type !== 'media_chunk' && msg.type !== 'call_signal') { this.save(); await this.scheduleAlarm(); }
   }
 
   async webSocketClose(ws) {

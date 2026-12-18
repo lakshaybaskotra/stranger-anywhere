@@ -854,6 +854,18 @@ function handleAction(client, body) {
       send(partner, 'message', { enc, at: t });
       return { ok: true, delivered: true };
     }
+    case 'reaction': {
+      if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
+      if (typeof body.emoji === 'string' && body.emoji) return { ok: false, error: 'e2ee_required' };
+      const enc = sanitizeEnc(body.enc, 2000);
+      if (!enc) return { ok: false, error: 'e2ee_required' };
+      const t = now();
+      client.rxnTimes = (client.rxnTimes || []).filter(x => t - x < 60000);
+      if (client.rxnTimes.length >= 60) return { ok: false, error: 'rate_limited' };
+      client.rxnTimes.push(t);
+      send(partner, 'reaction', { enc });
+      return { ok: true };
+    }
     case 'e2ee_key': {
       if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
       const pub = body.pub;
