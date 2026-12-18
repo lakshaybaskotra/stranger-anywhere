@@ -271,7 +271,7 @@ export class Matchmaker {
     }
   }
   rateLimited(kind, ip) {
-    const conf = { join: [Number(this.env.JOIN_PER_MIN) || 120, 60000], action: [300, 60000], inviteFail: [15, 600000], typing: [180, 60000], message: [420, 60000], stats: [120, 60000] }[kind];
+    const conf = { join: [Number(this.env.JOIN_PER_MIN) || 600, 60000], joinDevice: [30, 60000], action: [300, 60000], inviteFail: [15, 600000], typing: [180, 60000], message: [420, 60000], stats: [120, 60000] }[kind];
     const key = kind + ':' + ip, t = now();
     const arr = (this.rateBuckets.get(key) || []).filter(x => t - x < conf[1]);
     if (arr.length >= conf[0]) { this.rateBuckets.set(key, arr); return true; }
@@ -930,7 +930,9 @@ export class Matchmaker {
     const ack = result => { try { ws.send(JSON.stringify({ kind: 'ack', id: msg.id, result })); } catch {} };
 
     if (msg.kind === 'join') {
-      if (this.rateLimited('join', att.ip)) return ack({ ok: false, error: 'rate_limited' });
+      const devKey = typeof msg.deviceHash === 'string' && HEX64_RE.test(msg.deviceHash) ? msg.deviceHash : 'nodev';
+      if (this.rateLimited('join', att.ip) || this.rateLimited('joinDevice', att.ip + ':' + devKey))
+        return ack({ ok: false, error: 'rate_limited', retryAfterMs: 60000 });
       // 18+ gate, strict booleans, server-enforced (same as Node version).
       if (msg.ageConfirmed !== true || msg.rulesAccepted !== true)
         return ack({ ok: false, error: 'age_and_rules_required' });

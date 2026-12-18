@@ -24,9 +24,10 @@ function wsCall(obj){return new Promise(res=>{const id=++wsAckSeq;wsPending.set(
 wsSend({...obj,id});setTimeout(()=>{if(wsPending.delete(id))res({ok:false,error:'timeout'})},10000)})}
 const act=(type,extra={})=>wsCall({kind:'action',type,...extra});
 let esGen=0,reconnectTimer=null,reconnectDelay=1000,sessionReplaced=false;
-function addBusyNotice(){const el=document.getElementById('busyNote');if(el)return;const d=document.createElement('p');d.id='busyNote';d.className='note';d.textContent='It is very busy right now — we will keep trying to connect you. Hang tight.';const home=document.getElementById('s-home');if(home)home.appendChild(d)}
+function addBusyNotice(msg){let el=document.getElementById('busyNote');if(!el){el=document.createElement('p');el.id='busyNote';el.className='note';const home=document.getElementById('s-home');if(home)home.appendChild(el)}el.textContent=msg}
+let connectIntent=null; /* retry must remember WHY we connected (queue!) — losing it bounced users home forever */
 async function connect(intent){
-const gen=++esGen;sessionReplaced=false;
+const gen=++esGen;sessionReplaced=false;if(intent)connectIntent=intent;intent=connectIntent;
 if(es&&es.readyState===1&&clientId)return; /* already live */
 if(es)try{es.close()}catch(e){}
 const proto=location.protocol==='https:'?'wss:':'ws:';
@@ -47,13 +48,18 @@ clearInterval(wsPing);wsPing=setInterval(()=>{if(es&&es.readyState===1)es.send('
 const turnstileToken=await tokenP;
 const j=await wsCall({kind:'join',clientId,ageConfirmed:true,rulesAccepted:true,turnstileToken,prefs:sendPrefs(),deviceHash:await deviceHash(),blockedKeys:blockedKeys(),then:intent||null});
 if(gen!==esGen)return;
-if(!j.clientId){if(j.error==='turnstile_required'||j.error==='turnstile_failed'){show('home');addBusyNotice();reconnectDelay=60000}if(j.error==='server_full'||j.error==='too_many_sessions'){show('home');addBusyNotice();reconnectDelay=Math.min(Math.max(reconnectDelay,30000),60000)}scheduleReconnect(gen);return}
+if(!j.clientId){show('home');
+if(j.error==='turnstile_required'||j.error==='turnstile_failed'){addBusyNotice('Human check did not pass. Tap Start and verify again — we will retry with a fresh check.');reconnectDelay=8000}
+else if(j.error==='rate_limited'){addBusyNotice('Too many tries from your network right now. Wait about a minute, then tap Start.');reconnectDelay=30000}
+else if(j.error==='server_full'||j.error==='too_many_sessions'){addBusyNotice('It is very busy right now — we will keep trying to connect you. Hang tight.');reconnectDelay=30000}
+else{addBusyNotice('Connection failed. We will keep trying — or tap Start to retry now.');reconnectDelay=Math.max(reconnectDelay,5000)}
+scheduleReconnect(gen);return}
 const prevId=clientId;clientId=j.clientId;sessionStorage.setItem('ajnabi_client',clientId);
 if(prevId&&prevId!==clientId&&!j.resumed){clearChat();hideEnded();show('home')} /* old session gone: reset; resumed=token rotated */
-reconnectDelay=1000;
+reconnectDelay=1000;connectIntent=null;
 }
 function scheduleReconnect(gen){clearTimeout(reconnectTimer);
-reconnectTimer=setTimeout(()=>{if(gen===esGen)connect().catch(()=>scheduleReconnect(gen))},reconnectDelay);
+reconnectTimer=setTimeout(()=>{if(gen===esGen)connect(connectIntent).catch(()=>scheduleReconnect(gen))},reconnectDelay+Math.random()*2000);
 reconnectDelay=Math.min(reconnectDelay*2,15000)}`;
 
 let out = src.slice(0, start) + transport + src.slice(end + endMarker.length);
