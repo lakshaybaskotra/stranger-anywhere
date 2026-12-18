@@ -140,7 +140,9 @@ function sanitizePrefs(p, edgeCountry) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) p = {};
   const pick = (v, list, dflt) => list.includes(v) ? v : dflt;
   // Edge country (real, from Cloudflare) wins over the self-declared picker.
-  const raw = String(edgeCountry || p.country || 'XX').slice(0, 2).toUpperCase();
+  // Country is LOCKED to the Cloudflare edge value. Client-sent country
+  // is ignored entirely (spoof-proof); unknown edge = XX, never a guess.
+  const raw = String(edgeCountry || 'XX').slice(0, 2).toUpperCase();
   const tz = Number(p.tz);
   return {
     lang: pick(p.lang, CHAT_LANGS, 'Any'),
@@ -761,7 +763,8 @@ export class Matchmaker {
   // Server relays only the request + SDP/ICE signaling, stores none of it,
   // never sees/records audio. STUN-only (free): some strict NATs will fail
   // without a TURN relay — client says so honestly on failure.
-  callRequest(c) {
+  callRequest(c, body) {
+    const kind = body && body.callKind === 'video' ? 'video' : 'voice';
     const room = this.state.rooms[c.roomId], partner = this.partnerOf(c);
     if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
     room.callCooldownUntil = room.callCooldownUntil || {};
@@ -773,16 +776,16 @@ export class Matchmaker {
     const count = room.callProposalCount[c.id] || 0;
     if (count >= CALL_MAX_PROPOSALS) return { ok: false, error: 'too_many_proposals' };
     room.callProposalCount[c.id] = count + 1;
-    room.callProposal = { from: c.id, expiresAt: now() + CALL_PROPOSAL_MS };
+    room.callProposal = { from: c.id, kind, expiresAt: now() + CALL_PROPOSAL_MS };
     this.send(c, 'call_request_sent', { expiresMs: CALL_PROPOSAL_MS });
-    this.send(partner, 'call_requested', { expiresMs: CALL_PROPOSAL_MS });
+    this.send(partner, 'call_requested', { expiresMs: CALL_PROPOSAL_MS, callKind: kind });
     return { ok: true };
   }
   callAccept(c) {
     const room = this.state.rooms[c.roomId], pending = room && room.callProposal;
     if (!room || room.ended || !pending || pending.from === c.id) return { ok: false, error: 'no_proposal' };
     room.callProposal = null;
-    room.callActive = { from: pending.from, startedAt: now() };
+    room.callActive = { from: pending.from, kind: pending.kind || 'voice', startedAt: now() };
     this.send(this.client(pending.from), 'call_accepted', {}); // requester makes the offer
     return { ok: true };
   }
@@ -909,7 +912,7 @@ export class Matchmaker {
       case 'media_decline': return this.mediaDecline(c);
       case 'media_cancel': return this.mediaCancel(c);
       case 'media_chunk': return this.mediaChunk(c, body);
-      case 'call_request': return this.callRequest(c);
+      case 'call_request': return this.callRequest(c, body);
       case 'call_accept': return this.callAccept(c);
       case 'call_decline': return this.callDecline(c);
       case 'call_cancel': return this.callCancel(c);
@@ -1265,9 +1268,11 @@ export class Matchmaker {
 
 // ------------------------------------------------------------------ Worker
 const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
-function pageCsp(nonce) {
-  return ["default-src 'self'", `script-src 'nonce-${nonce}' https://challenges.cloudflare.com`,
-    `style-src 'nonce-${nonce}'`,
+function pageCsp() {
+  // JS/CSS are external hashed assets now: 'self' only, no inline script,
+  // so the shell is cacheable/revalidatable instead of no-store + nonce.
+  return ["default-src 'self'", "script-src 'self' https://challenges.cloudflare.com",
+    "style-src 'self'", "worker-src 'self'",
     "style-src-attr 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
     "connect-src 'self' https://challenges.cloudflare.com stun: turn: turns:", "media-src 'self' blob:",
     "frame-src https://challenges.cloudflare.com",
@@ -1282,7 +1287,7 @@ function securityHeaders(csp, extra) {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
-    'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
@@ -1330,6 +1335,44 @@ export default {
           { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }),
       });
     }
+    if (url.pathname === '/api/me') {
+      // Own country, locked to the Cloudflare edge value in real time.
+      const dev = String(env.MSA_DEV_COUNTRY) === '1' ? url.searchParams.get('devCountry') : null;
+      const raw = String(dev || (request.cf && request.cf.country) ||
+        request.headers.get('CF-IPCountry') || '').slice(0, 2).toUpperCase();
+      return Response.json({ country: COUNTRY_REGION[raw] ? raw : 'XX' },
+        { headers: securityHeaders(API_CSP, { 'Cache-Control': 'no-store' }) });
+    }
+    if (url.pathname === '/api/ice') {
+      // ICE servers for voice/video calls. STUN is free/unlimited. TURN
+      // relay (needed on strict mobile NATs where direct P2P cannot pass)
+      // activates only when the owner sets TURN_KEY_ID + TURN_KEY_API_TOKEN
+      // secrets (Cloudflare Realtime TURN, 1,000 GB/month free tier, then
+      // $0.05/GB — see cloudflare/TURN-SETUP.md). Short-lived credentials
+      // are minted server-side; the key itself never reaches the browser.
+      const stun = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302',
+        'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }];
+      let iceServers = stun, relay = false;
+      if (env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) {
+        try {
+          const r = await fetch(
+            `https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`,
+            { method: 'POST',
+              headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`,
+                'Content-Type': 'application/json' },
+              body: JSON.stringify({ ttl: 600 }) });
+          if (r.ok) {
+            const d = await r.json();
+            const list = Array.isArray(d.iceServers) ? d.iceServers : [d.iceServers];
+            const turn = list.filter(x => x && x.urls &&
+              JSON.stringify(x.urls).includes('turn:'));
+            if (turn.length) { iceServers = [...stun, ...turn]; relay = true; }
+          }
+        } catch { /* STUN-only fallback; call failure message stays honest */ }
+      }
+      return Response.json({ iceServers, relay },
+        { headers: securityHeaders(API_CSP, { 'Cache-Control': 'no-store' }) });
+    }
     if (url.pathname.startsWith('/api/')) {
       // CSRF defence-in-depth: browsers send Origin on WS upgrades/fetches.
       const origin = request.headers.get('Origin');
@@ -1368,13 +1411,15 @@ export default {
     if (url.pathname === '/' || url.pathname === '/index.html') {
       const asset = await env.ASSETS.fetch(new Request(new URL('/index.html', url), request));
       if (!asset.ok) return asset;
-      const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
-      const html = (await asset.text())
-        .replace('<script>', `<script nonce="${nonce}">`)
-        .replace('<style>', `<style nonce="${nonce}">`);
-      return new Response(request.method === 'HEAD' ? null : html, {
-        headers: securityHeaders(pageCsp(nonce), {
-          'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+      const etag = asset.headers.get('etag');
+      const cache = 'public, max-age=0, must-revalidate';
+      if (etag && request.headers.get('if-none-match') === etag)
+        return new Response(null, { status: 304,
+          headers: securityHeaders(pageCsp(), { ETag: etag, 'Cache-Control': cache }) });
+      return new Response(request.method === 'HEAD' ? null : asset.body, {
+        headers: securityHeaders(pageCsp(), {
+          'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache,
+          ...(etag ? { ETag: etag } : {}),
         }),
       });
     }
@@ -1393,6 +1438,18 @@ export default {
     const asset = await env.ASSETS.fetch(request);
     const headers = new Headers(asset.headers);
     for (const [k, v] of Object.entries(securityHeaders(API_CSP))) headers.set(k, v);
+    // Cache policy: hashed app assets immutable; SW must revalidate so new
+    // builds take over; icons/og/manifest a day (names are stable).
+    if (/^\/app-[a-f0-9]+\.(js|css)$/.test(url.pathname)) {
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      headers.set('Content-Type', url.pathname.endsWith('.js')
+        ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8');
+    } else if (url.pathname === '/sw.js')
+      headers.set('Content-Type', 'text/javascript; charset=utf-8');
+    else if (url.pathname === '/sw.js')
+      headers.set('Cache-Control', 'no-cache');
+    else if (/^\/(icon-.*\.png|og\.png|manifest\.webmanifest)$/.test(url.pathname))
+      headers.set('Cache-Control', 'public, max-age=86400');
     return new Response(request.method === 'HEAD' ? null : asset.body,
       { status: asset.status, headers });
   },

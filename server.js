@@ -749,7 +749,8 @@ function sanitizeEnc(enc, maxCt) {
   return { iv, ct };
 }
 const CALL_PROPOSAL_MS = 30000, CALL_COOLDOWN_MS = 60000, CALL_MAX_PROPOSALS = 5;
-function callRequest(client) {
+function callRequest(client, body) {
+  const kind = body && body.callKind === 'video' ? 'video' : 'voice';
   const room = rooms.get(client.roomId), partner = partnerOf(client);
   if (!room || room.ended || !partner) return { ok: false, error: 'no_chat' };
   if (room.callActive) return { ok: false, error: 'already_in_call' };
@@ -765,16 +766,16 @@ function callRequest(client) {
     send(client, 'call_declined', { reason: 'timeout' });
     const p = partnerOf(client); if (p) send(p, 'call_request_expired', {});
   }, CALL_PROPOSAL_MS); if (timer.unref) timer.unref();
-  room.callProposal = { from: client.id, timer };
+  room.callProposal = { from: client.id, kind, timer };
   send(client, 'call_request_sent', { expiresMs: CALL_PROPOSAL_MS });
-  send(partner, 'call_requested', { expiresMs: CALL_PROPOSAL_MS });
+  send(partner, 'call_requested', { expiresMs: CALL_PROPOSAL_MS, callKind: kind });
   return { ok: true };
 }
 function callAccept(client) {
   const room = rooms.get(client.roomId), pending = room && room.callProposal;
   if (!room || room.ended || !pending || pending.from === client.id) return { ok: false, error: 'no_proposal' };
   clearTimeout(pending.timer); room.callProposal = null;
-  room.callActive = { from: pending.from, startedAt: now() };
+  room.callActive = { from: pending.from, kind: pending.kind || 'voice', startedAt: now() };
   const from = clients.get(pending.from); if (from) send(from, 'call_accepted', {});
   return { ok: true };
 }
@@ -892,7 +893,7 @@ function handleAction(client, body) {
     case 'media_decline': return mediaDecline(client);
     case 'media_cancel': return mediaCancel(client);
     case 'media_chunk': return mediaChunk(client, body);
-    case 'call_request': return callRequest(client);
+    case 'call_request': return callRequest(client, body);
     case 'call_accept': return callAccept(client);
     case 'call_decline': return callDecline(client);
     case 'call_cancel': return callCancel(client);
@@ -1041,9 +1042,10 @@ function sanitizePrefs(p, edgeCountry) {
   // and overrides the self-declared/auto-detected picker. Spoofing the
   // header off-Cloudflare only changes your own displayed country, exactly
   // like the picker does.
+  // Country LOCKED to edge (CF-IPCountry behind trusted proxy). Client-sent
+  // country ignored; unknown = XX ("Country not shared"), never a guess.
   const edge = String(edgeCountry || '').slice(0, 2).toUpperCase();
-  const country = COUNTRY_REGION[edge] ? edge
-    : String(p.country || 'XX').slice(0, 2).toUpperCase();
+  const country = COUNTRY_REGION[edge] ? edge : 'XX';
   const tz = Number(p.tz);
   return {
     lang: pick(p.lang, CHAT_LANGS, 'Any'),
@@ -1081,7 +1083,7 @@ function securityHeaders(req, csp) {
     'X-Frame-Options': 'DENY',
     // no-referrer: invite codes live in the URL query, never leak them.
     'Referrer-Policy': 'no-referrer',
-    'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'Cache-Control': 'no-store',
@@ -1259,6 +1261,20 @@ const handler = async (req, res) => {
         res.writeHead(200,{...securityHeaders(req,API_CSP),'Content-Type':type,'Content-Length':buf.length,'Cache-Control':'public, max-age=86400'});
         return res.end(req.method==='HEAD'?undefined:buf);
       } catch { return json(req,res,404,{error:'not_found'}); }
+    }
+    if (req.method === 'GET' && url.pathname === '/api/me') {
+      const raw = String(process.env.TRUST_PROXY === '1' ? (req.headers['cf-ipcountry'] || '') : '')
+        .slice(0, 2).toUpperCase();
+      return json(req, res, 200, { country: COUNTRY_REGION[raw] ? raw : 'XX' });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/ice') {
+      const iceServers = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }];
+      let relay = false;
+      if (process.env.TURN_URL && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
+        iceServers.push({ urls: process.env.TURN_URL, username: process.env.TURN_USERNAME, credential: process.env.TURN_CREDENTIAL });
+        relay = true;
+      }
+      return json(req, res, 200, { iceServers, relay });
     }
     if (req.method === 'GET' && url.pathname === '/api/stats') {
       if (rateLimited('stats', ip)) return json(req, res, 429, { error: 'rate_limited' });

@@ -98,7 +98,7 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4vw,38px);lette
 .legal button:hover{color:var(--txt);background:#f1eadd}
 .app{max-width:740px;margin:0 auto;padding:22px 0 36px;min-height:calc(100dvh - 66px);display:flex;flex-direction:column}
 .queue{margin:auto 0;text-align:center;padding:30px 0}
-.spin{width:46px;height:46px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:0 auto 24px;animation:s .8s linear infinite}
+.vstage{display:none;position:relative;background:#14100c;border-radius:16px;overflow:hidden;margin-bottom:8px;aspect-ratio:4/3;max-height:46dvh}.vstage.on{display:block}.vstage video.remote{width:100%;height:100%;object-fit:cover;display:block}.vstage video.local{position:absolute;right:10px;bottom:10px;width:26%;max-width:130px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.7);transform:scaleX(-1)}.trust{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 14px}.trust span{font-size:12.5px;font-weight:650;color:var(--mut);border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 10px}.qshare{margin-top:14px}.msgs{contain:layout paint}.spin{will-change:transform;width:46px;height:46px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:0 auto 24px;animation:s .8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 .queue h2{margin-bottom:8px}
 .queue p{color:var(--mut);line-height:1.6;max-width:26em;margin:0 auto 14px}
@@ -322,6 +322,7 @@ html[lang="ur"] h1{line-height:1.5}
 <div class="card startcard">
 <div class="invite-banner" id="invBanner" data-t="inviteBanner"></div>
 <div class="notice" id="notice" tabindex="-1" hidden><p id="noticeText" role="alert"></p><button id="noticeClose" type="button">×</button></div>
+<div class="trust" aria-label="Why people trust it"><span>🔒 End-to-end encrypted</span><span>No sign-up</span><span>Chats auto-delete</span><span>Real people only</span></div>
 <button class="btn cta" id="startBtn" data-t="start" disabled></button>
 <p class="gateline" data-t="gate"></p>
 <div id="turnstileBox"></div><p id="tsStatus" role="status">Loading human check…</p>
@@ -331,12 +332,12 @@ html[lang="ur"] h1{line-height:1.5}
 <button id="invBtn" type="button" data-t="invite" disabled></button>
 <button id="ppToggle" type="button" data-t="passport"></button>
 <button id="histToggle" type="button"></button>
+<button id="shareBtn" type="button">Share</button>
 </div>
 <div class="panel" id="prPanel">
 <div class="grid2">
 <div><label class="label" for="langSel" data-t="language"></label><select id="langSel"></select></div>
 <div><label class="label" for="vibeSel" data-t="vibe"></label><select id="vibeSel"></select></div>
-<div><label class="label" for="country" data-t="country"></label><select id="country"></select></div>
 <div><label class="label" for="regionSel" data-t="region"></label><select id="regionSel"></select></div>
 </div>
 <div class="label" data-t="interests"></div><div class="chips" id="tagChips"></div>
@@ -368,6 +369,7 @@ html[lang="ur"] h1{line-height:1.5}
 <div class="qmeta"><span id="qPos"></span> · <span class="onlineN">—</span></div>
 <p id="qNote"></p>
 <div class="invite-row" id="invRow"><input id="invLink" readonly dir="ltr" aria-label="Private invite link"><button class="ghost" id="cpInv" data-t="copy"></button></div>
+<button class="ghost qshare" id="shareQ" type="button">Bring a friend online — more people, faster matches</button><br>
 <button class="ghost" id="cancelQ" data-t="cancel"></button>
 </div>
 </div></section>
@@ -377,6 +379,7 @@ html[lang="ur"] h1{line-height:1.5}
 <div class="topbar">
 <div class="pinfo"><b id="pTitle">Stranger</b><span id="pSub"></span><span class="e2eelabel" id="e2eeLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="e2eeLabelText">End-to-end encrypted</span></span></div>
 <button class="homebtn" id="homeBtn" type="button" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg><span>Home</span></button>
+<button class="callbtn" id="videoCallBtn" type="button" aria-label="Video call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3v10l-7-3"/></svg><span id="videoCallBtnLabel">Video call</span></button>
 <button class="callbtn" id="callBtn" type="button" aria-label="Voice call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="callBtnLabel">Voice call</span></button>
 <button class="skip" id="nextBtn" data-t="skip"></button>
 </div>
@@ -384,6 +387,7 @@ html[lang="ur"] h1{line-height:1.5}
 <p id="iceText">…</p>
 <button id="newIce">New</button>
 </div>
+<div class="vstage" id="vStage"><video class="remote" id="remoteVideo" autoplay playsinline></video><video class="local" id="localVideo" autoplay playsinline muted></video></div>
 <div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="Chat messages"><div class="typing" id="typing"><i></i><i></i><i></i></div></div>
 <div class="gprompt" id="gPrompt"></div>
 <div class="gprompt" id="pPrompt"></div>
@@ -399,7 +403,7 @@ html[lang="ur"] h1{line-height:1.5}
 <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/webm,video/quicktime" hidden>
 <div class="replybar" id="replyBar"><p id="replyText"></p><button type="button" id="replyCancel" aria-label="Cancel reply">×</button></div>
 <audio id="callAudio" autoplay playsinline hidden></audio>
-<div class="attachsheet" id="attachSheet" role="menu" aria-label="Attach and more"><div class="sheetgrid"><button id="photoBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><span>Photo</span></button><button id="videoBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3v10l-7-3"/></svg></span><span>Video</span></button><button id="sheetCallBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span>Voice call</span></button><button id="gBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor"/></svg></span><span>Games</span></button><button id="socBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><span>Social swap</span></button><button id="homeSheetBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg></span><span>Home</span></button><button id="blockBtn" type="button" class="danger"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.5 5.5 13 13"/></svg></span><span>Block</span></button></div></div>
+<div class="attachsheet" id="attachSheet" role="menu" aria-label="Attach and more"><div class="sheetgrid"><button id="photoBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><span>Photo</span></button><button id="videoBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3v10l-7-3"/></svg></span><span>Video</span></button><button id="sheetCallBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span>Voice call</span></button><button id="sheetVideoCallBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3v10l-7-3"/></svg></span><span>Video call</span></button><button id="gBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor"/></svg></span><span>Games</span></button><button id="socBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><span>Social swap</span></button><button id="homeSheetBtn" type="button"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg></span><span>Home</span></button><button id="blockBtn" type="button" class="danger"><span class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.5 5.5 13 13"/></svg></span><span>Block</span></button></div></div>
 <form class="composer" id="composer">
 <div class="inputwrap"><input id="mInput" name="message" maxlength="10000" autocomplete="off" enterkeyhint="send" aria-label="Message"><button class="attachbtn" id="attachBtn" type="button" aria-label="Attach photo, video or more" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <button class="send" type="submit" aria-label="Send">↑</button>
@@ -594,24 +598,22 @@ for(const l of langs){const parts=String(l||'').split('-');
 for(let i=1;i<parts.length;i++){let c=parts[i].toUpperCase();if(c==='UK')c='GB';
 if(/^[A-Z]{2}$/.test(c)&&KNOWN_COUNTRIES.has(c))return c}}
 return null}
+/* Own country is LOCKED to the Cloudflare edge value (/api/me), shown
+   read-only. No picker, no Change, no guessing: unknown = not shared. */
+let myCountry='XX';
 function renderFromLine(){const el=$('fromLine');if(!el)return;
-const code=flagCode(prefs.country);
-el.innerHTML=(code?flagTag(code,'flag-inline')+'<span>'+esc(cs()[1].replace('{c}',''))+'<b>'+esc(cName(code))+'</b></span>'
-:'<span>'+esc(cs()[3])+'</span>')
-+'<button type="button" id="fromChange">'+esc(cs()[2])+'</button>';
-$('fromChange').onclick=()=>{$('prPanel').classList.add('on');
-$('ppPanel').classList.remove('on');$('histPanel').classList.remove('on');$('country').focus()}}
+const code=flagCode(myCountry);
+el.innerHTML=code?flagTag(code,'flag-inline')+'<span>'+esc(cs()[1].replace('{c}',''))+'<b>'+esc(cName(code))+'</b></span>'
+:'<span>'+esc('Country not shared')+'</span>'}
+fetch('/api/me').then(r=>r.json()).then(d=>{myCountry=d.country||'XX';renderFromLine()}).catch(()=>{})
 const saved=safeParse(localStorage.getItem('ajnabi_prefs'),null);
-const prefs=saved||{lang:UI_TO_CHAT[uiLang]||'Any',vibe:'Any',tags:[],country:guessCountry()||'XX',region:'anywhere'};
-/* Saved prefs from before auto-detect defaulted to XX without the user ever
-   choosing that — upgrade them to the guess. An explicit "Don't share"
-   (countrySet) is respected forever. */
-if(!prefs.countrySet&&!flagCode(prefs.country)){const g=guessCountry();if(g)prefs.country=g}
+const prefs=saved||{lang:UI_TO_CHAT[uiLang]||'Any',vibe:'Any',tags:[],region:'anywhere'};
+delete prefs.country;delete prefs.countrySet;
 if(!CHAT_LANGS.includes(prefs.lang))prefs.lang='Any';
 if(!Array.isArray(prefs.tags))prefs.tags=[];
 if(!prefs.region)prefs.region='anywhere';
 const savePrefs=()=>localStorage.setItem('ajnabi_prefs',JSON.stringify(prefs));
-const sendPrefs=()=>({...prefs,uiLang,tz:-new Date().getTimezoneOffset()});
+const sendPrefs=()=>{const{country,countrySet,...rest}=prefs;return{...rest,uiLang,tz:-new Date().getTimezoneOffset()}};
 let clientId=sessionStorage.getItem('ajnabi_client')||null,es=null,onlineShown=0,onlineTarget=0;
 /* Persistent blocks: a random on-device id (localStorage) is hashed here;
    only the hash leaves the device. Blocked strangers' blockKeys live on
@@ -641,11 +643,6 @@ fillSelect($('langSel'),CHAT_LANGS,prefs.lang,v=>v==='Any'?'Any language':v);
 fillSelect($('vibeSel'),VIBES,prefs.vibe,v=>v==='Any'?'Any vibe':v);
 fillSelect($('regionSel'),['anywhere','same-region','different-country'],prefs.region,
 v=>({anywhere:t('rAny'),'same-region':t('rSame'),'different-country':t('rDiff')}[v]));
-/* No flags in the dropdown: a native <select> cannot show images, and flag
-   emoji is bare letters on Windows. Names alone read cleaner everywhere. */
-$('country').innerHTML='<option value="XX">'+esc(cs()[0])+'</option>'+Object.entries(REGIONS).map(([r,codes])=>
-`<optgroup label="${esc(r)}">${codes.split(' ').map(c=>`<option value="${c}">${esc(cName(c))}</option>`).join('')}</optgroup>`).join('');
-$('country').value=prefs.country;
 renderTags();renderFromLine();
 }
 function renderTags(){const el=$('tagChips');el.innerHTML='';
@@ -674,7 +671,6 @@ $('uiLang').onchange=e=>{uiLang=e.target.value;localStorage.setItem('ajnabi_ui',
 $('langSel').onchange=e=>{prefs.lang=e.target.value;savePrefs()};
 $('vibeSel').onchange=e=>{prefs.vibe=e.target.value;savePrefs()};
 $('regionSel').onchange=e=>{prefs.region=e.target.value;savePrefs()};
-$('country').onchange=e=>{prefs.country=e.target.value;prefs.countrySet=1;savePrefs();renderFromLine()};
 function addTag(){const v=$('customTag').value.trim().toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').slice(0,24);
 if(v&&prefs.tags.length<3&&!prefs.tags.includes(v)){prefs.tags.push(v);savePrefs();renderTags()}$('customTag').value=''}
 $('addTag').onclick=addTag;
@@ -689,7 +685,7 @@ const gateOk=()=>true;
 /* ---------------- passport ---------------- */
 const MILES=[[' First hello',m=>m.chats>=1],[' 3 countries',m=>m.countries>=3],[' 5 countries',m=>m.countries>=5],[' 10 countries',m=>m.countries>=10],[' 10 chats',m=>m.chats>=10],[' 3-day streak',m=>m.streak>=3],[' 7-day streak',m=>m.streak>=7],[' 50 chats',m=>m.chats>=50]];
 const pMeta=()=>safeParse(localStorage.getItem('ajnabi_passport_meta'),{chats:0,streak:0,lastDay:''});
-function renderPassport(){
+function renderPassport(){try{const _m=pMeta();if(_m.chats>0)$('ppToggle').textContent=t('passport')+' · '+_m.chats+' chats'}catch(e){}
 const p=safeParse(localStorage.getItem('ajnabi_passport'),{}),m=pMeta();
 m.streak=+m.streak||0;m.chats=+m.chats||0; /* coerce: storage values go into innerHTML below */
 m.countries=Object.keys(p).length;
@@ -889,6 +885,9 @@ $('invBtn').onclick=async()=>{if(!gateOk())return;hideNotice();await connect();
 queueScreen();
 await act('create_invite')};
 $('cpInv').onclick=()=>{$('invLink').select();navigator.clipboard&&navigator.clipboard.writeText($('invLink').value);$('cpInv').textContent='Copied '};
+const shareSite=async()=>{const url=location.origin+location.pathname;const data={title:'Stranger Anywhere',text:'Talk to a stranger, anywhere in the world. Anonymous, no sign-up.',url};
+try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(url);$('shareQ').textContent='Link copied — send it to a friend'}}catch(e){}};
+$('shareQ').onclick=shareSite;$('shareBtn').onclick=shareSite;
 $('cancelQ').onclick=async()=>{clearInterval(qTimer);await act('cancel_queue');await act('cancel_invite');$('invRow').classList.remove('on');show('home')};
 
 /* ---------------- end-to-end encryption ----------------
@@ -1240,40 +1239,60 @@ en:['Voice call','Stranger wants a voice call. Accept? Audio is peer-to-peer, no
 hi:['वॉइस कॉल','अजनबी वॉइस कॉल चाहता है। स्वीकार करें? ऑडियो पीयर-टू-पीयर है, रिकॉर्ड नहीं होता।','कॉल स्वीकार करें','नहीं, धन्यवाद','कॉल कर रहे हैं… उनके स्वीकार का इंतज़ार।','वॉइस जोड़ रहे हैं…','वॉइस कॉल · {s}','म्यूट','अनम्यूट','कॉल खत्म','उन्होंने कॉल मना किया — चैट सामान्य जारी।','कॉल खत्म हुई।','कॉल अनुरोध ख़त्म हो गया।','उन्होंने कॉल अनुरोध रद्द किया।','माइक्रोफ़ोन बंद है — कॉल के लिए माइक की अनुमति दें।','इस नेटवर्क पर वॉइस नहीं जुड़ सकी (रिले सर्वर नहीं है)। चैट सामान्य जारी है।','फिर कॉल करने से पहले थोड़ा समय दें।'],
 hinglish:['Voice call','Stranger voice call chahta hai. Accept karo? Audio peer-to-peer hai, record nahi hota.','Call accept karo','Nahi, thanks','Calling… unke accept ka wait.','Voice connect ho raha hai…','Voice call · {s}','Mute','Unmute','Call khatam','Unhone call mana kiya — chat normal chalegi.','Call khatam hui.','Call request expire ho gayi.','Unhone call request cancel ki.','Microphone blocked hai — call ke liye mic allow karo.','Is network par voice connect nahi ho saki (relay server nahi hai). Chat normal chalegi.','Phir call karne se pehle thoda time do.']};
 const callStr=()=>CALL_STR[uiLang]||CALL_STR.en;
+const VCALL_STR={en:['Video call','Stranger wants a video call. Accept? Camera opens only if you accept. Peer-to-peer, not recorded.','Calling… waiting for them to accept.','Connecting video…','Video call · {s}','Camera off','Camera on','Camera/microphone blocked — allow access to video call.','Video could not connect on this network (no relay server). Chat continues as normal.'],
+hinglish:['Video call','Stranger video call chahta hai. Accept karo? Camera tabhi khulega jab tum accept karoge. Peer-to-peer hai, record nahi hota.','Calling… unke accept ka wait.','Video connect ho raha hai…','Video call · {s}','Camera band','Camera chalu','Camera/microphone blocked hai — video call ke liye allow karo.','Is network par video connect nahi ho saka (relay server nahi hai). Chat normal chalegi.']};
+const vStr=()=>VCALL_STR[uiLang]||VCALL_STR.en;
 let callState=null; /* {role,status,pc,stream,muted,startedAt,timer,pendingIce:[]} */
-const ICE_SERVERS=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
-function renderCall(){const el=$('cPrompt'),s=callStr();$('callBtnLabel').textContent=s[0];$('callBtn').setAttribute('aria-label',s[0]);$('callBtn').disabled=!!callState;
+const ICE_SERVERS=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']}];
+/* Relay (TURN) credentials come from /api/ice when the owner has enabled
+   Cloudflare TURN; until then STUN-only and strict-NAT calls fail honestly.
+   Fetched fresh per call (short-lived), never stored. */
+let icePromise=null;
+function fetchIce(){if(!icePromise)icePromise=fetch('/api/ice').then(r=>r.json())
+.then(d=>Array.isArray(d.iceServers)&&d.iceServers.length?d.iceServers:ICE_SERVERS)
+.catch(()=>ICE_SERVERS);return icePromise}
+function renderCall(){const el=$('cPrompt'),s=callStr(),v=vStr(),isV=callState&&callState.kind==='video';$('callBtnLabel').textContent=s[0];$('videoCallBtnLabel').textContent=v[0];$('callBtn').disabled=!!callState;$('videoCallBtn').disabled=!!callState;
 if(!callState){el.classList.remove('on');el.innerHTML='';return}
-if(callState.status==='incoming')el.innerHTML=`<p>${esc(s[1])}</p><button class="gplay" data-act="acceptCall">${esc(s[2])}</button><button data-act="declineCall">${esc(s[3])}</button>`;
-else if(callState.status==='ringing')el.innerHTML=`<p>${esc(s[4])}</p><button data-act="cancelCall">${esc(t('cancel'))}</button>`;
+if(callState.status==='incoming')el.innerHTML=`<p>${esc(isV?v[1]:s[1])}</p><button class="gplay" data-act="acceptCall">${esc(s[2])}</button><button data-act="declineCall">${esc(s[3])}</button>`;
+else if(callState.status==='ringing')el.innerHTML=`<p>${esc(isV?v[2]:s[4])}</p><button data-act="cancelCall">${esc(t('cancel'))}</button>`;
 else{const sec=callState.startedAt?Math.max(0,Math.floor((Date.now()-callState.startedAt)/1000)):0;
 const mm=String(Math.floor(sec/60)).padStart(2,'0'),ss=String(sec%60).padStart(2,'0');
-el.innerHTML=`<p>${esc(callState.status==='live'?s[6].replace('{s}',mm+':'+ss):s[5])}</p><button data-act="muteCall">${esc(callState.muted?s[8]:s[7])}</button><button data-act="endCall">${esc(s[9])}</button>`}
+el.innerHTML=`<p>${esc(callState.status==='live'?(isV?v[4]:s[6]).replace('{s}',mm+':'+ss):(isV?v[3]:s[5]))}</p><button data-act="muteCall">${esc(callState.muted?s[8]:s[7])}</button>${isV?`<button data-act="camCall">${esc(callState.camOff?v[6]:v[5])}</button>`:''}<button data-act="endCall">${esc(s[9])}</button>`}
 el.classList.add('on')}
-async function getMic(){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false})}
-function makePc(){const pc=new RTCPeerConnection({iceServers:ICE_SERVERS});
+async function getMedia(kind){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},
+video:kind==='video'?{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}:false})}
+function showStage(){const on=callState&&callState.kind==='video'&&(callState.status==='connecting'||callState.status==='live');
+$('vStage').classList.toggle('on',!!on);
+if(on&&callState.stream)$('localVideo').srcObject=callState.stream}
+function makePc(){const pc=new RTCPeerConnection({iceServers:(callState&&callState.iceServers)||ICE_SERVERS,iceCandidatePoolSize:2});
 pc.onicecandidate=e=>{if(e.candidate)encJSON(e.candidate.toJSON?e.candidate.toJSON():e.candidate).then(enc=>act('call_signal',{signalKind:'ice',enc})).catch(()=>{})};
-pc.ontrack=e=>{const a=$('callAudio');a.srcObject=e.streams[0];a.play().catch(()=>{});
+pc.ontrack=e=>{if(callState&&callState.kind==='video'){const rv=$('remoteVideo');rv.srcObject=e.streams[0];rv.play().catch(()=>{});showStage()}else{const a=$('callAudio');a.srcObject=e.streams[0];a.play().catch(()=>{})}
 if(callState&&callState.status!=='live'){callState.status='live';callState.startedAt=Date.now();renderCall()}};
 pc.onconnectionstatechange=()=>{if(!callState||callState.pc!==pc)return;
 if(pc.connectionState==='connected'&&callState.status!=='live'){callState.status='live';callState.startedAt=callState.startedAt||Date.now();renderCall()}
-if(pc.connectionState==='failed'){addMsg(callStr()[15],'sys');act('call_end');endCallLocal()}};
+if(pc.connectionState==='disconnected'||pc.connectionState==='failed'){
+if(callState.role==='caller'&&!callState.restarted){callState.restarted=true;
+setTimeout(async()=>{if(!callState||callState.pc!==pc)return;
+try{const offer=await pc.createOffer({iceRestart:true});await pc.setLocalDescription(offer);
+await act('call_signal',{signalKind:'offer',enc:await encJSON({type:'offer',sdp:offer.sdp})})}catch(e){}},2500)}
+else if(pc.connectionState==='failed'){addMsg(callState.kind==='video'?vStr()[8]:callStr()[15],'sys');act('call_end');endCallLocal()}}};
 return pc}
-function endCallLocal(){if(!callState)return;const st=callState;callState=null;
+function endCallLocal(){icePromise=null;if(!callState)return;const st=callState;callState=null;
 clearInterval(st.timer);
 if(st.stream)st.stream.getTracks().forEach(tr=>tr.stop());
 if(st.pc)try{st.pc.close()}catch(e){}
-const a=$('callAudio');a.srcObject=null;renderCall()}
-async function startCall(){if(callState)return;
-if(!navigator.mediaDevices||!window.RTCPeerConnection){addMsg(callStr()[15],'sys');return}
-let stream;try{stream=await getMic()}catch(e){addMsg(callStr()[14],'sys');return}
-callState={role:'caller',status:'ringing',pc:null,stream,muted:false,pendingIce:[]};renderCall();
-const r=await act('call_request');
+const a=$('callAudio');a.srcObject=null;$('remoteVideo').srcObject=null;$('localVideo').srcObject=null;$('vStage').classList.remove('on');renderCall()}
+async function startCall(kind){if(callState)return;kind=kind==='video'?'video':'voice';
+if(!navigator.mediaDevices||!window.RTCPeerConnection){addMsg(kind==='video'?vStr()[8]:callStr()[15],'sys');return}
+/* camera/mic stay OFF until the stranger accepts — consent first */
+callState={role:'caller',kind,status:'ringing',pc:null,stream:null,muted:false,camOff:false,pendingIce:[]};renderCall();fetchIce().then(x=>{if(callState)callState.iceServers=x});
+const r=await act('call_request',{callKind:kind});
 if(!r.ok){endCallLocal();addMsg(r.error==='cooldown'||r.error==='too_many_proposals'?callStr()[16]:callStr()[10],'sys')}}
-$('callBtn').onclick=startCall;$('sheetCallBtn').onclick=()=>{closeSheet();startCall()};
+$('callBtn').onclick=()=>startCall('voice');$('sheetCallBtn').onclick=()=>{closeSheet();startCall('voice')};
+$('videoCallBtn').onclick=()=>startCall('video');$('sheetVideoCallBtn').onclick=()=>{closeSheet();startCall('video')};
 window.acceptCall=async()=>{if(!callState||callState.status!=='incoming')return;
-let stream;try{stream=await getMic()}catch(e){await act('call_decline');endCallLocal();addMsg(callStr()[14],'sys');return}
-callState.stream=stream;callState.status='connecting';
+let stream;try{stream=await getMedia(callState.kind)}catch(e){await act('call_decline');const k=callState.kind;endCallLocal();addMsg(k==='video'?vStr()[7]:callStr()[14],'sys');return}
+callState.stream=stream;callState.status='connecting';showStage();callState.iceServers=await fetchIce();
 callState.pc=makePc();stream.getTracks().forEach(tr=>callState.pc.addTrack(tr,stream));renderCall();
 const r=await act('call_accept');if(!r.ok){endCallLocal();addMsg(callStr()[12],'sys')}};
 window.declineCall=async()=>{await act('call_decline');endCallLocal()};
@@ -1281,12 +1300,16 @@ window.cancelCall=async()=>{await act('call_cancel');endCallLocal()};
 window.endCall=async()=>{await act('call_end');endCallLocal();addMsg(callStr()[11],'sys')};
 window.muteCall=()=>{if(!callState||!callState.stream)return;callState.muted=!callState.muted;
 callState.stream.getAudioTracks().forEach(tr=>tr.enabled=!callState.muted);renderCall()};
+window.camCall=()=>{if(!callState||!callState.stream)return;callState.camOff=!callState.camOff;
+callState.stream.getVideoTracks().forEach(tr=>tr.enabled=!callState.camOff);renderCall()};
 async function onCallAccepted(){if(!callState||callState.role!=='caller')return;
-callState.status='connecting';callState.pc=makePc();
+callState.status='connecting';renderCall();
+try{[callState.stream,callState.iceServers]=await Promise.all([getMedia(callState.kind),fetchIce()])}catch(e){addMsg(callState.kind==='video'?vStr()[7]:callStr()[14],'sys');act('call_end');endCallLocal();return}
+if(!callState)return;showStage();callState.pc=makePc();
 callState.stream.getTracks().forEach(tr=>callState.pc.addTrack(tr,callState.stream));renderCall();
 try{const offer=await callState.pc.createOffer();await callState.pc.setLocalDescription(offer);
 await act('call_signal',{signalKind:'offer',enc:await encJSON({type:'offer',sdp:offer.sdp})})}
-catch(e){addMsg(callStr()[15],'sys');act('call_end');endCallLocal()}}
+catch(e){addMsg(callState&&callState.kind==='video'?vStr()[8]:callStr()[15],'sys');act('call_end');endCallLocal()}}
 async function onCallSignal(d){if(!callState||!d.enc)return;
 try{d={signalKind:d.signalKind,data:await decJSON(d.enc)};
 if(d.signalKind==='offer'){if(!callState.pc){callState.pc=makePc();
@@ -1400,7 +1423,7 @@ const plain=await decBytes(all);
 if(!mediaMagicOk(inc.meta.mime,plain)){addMsg('Received media did not match its declared type — discarded.','sys');return}
 const url=URL.createObjectURL(new Blob([plain],{type:inc.meta.mime}));mediaUrls.push(url);
 addMediaMsg(url,inc.meta,'them')}catch(e){addMsg('Media could not be decrypted — discarded.','sys')}})()}}catch(e){mediaIncoming=null}},
-call_requested:()=>{if(!callState){callState={role:'callee',status:'incoming',pc:null,stream:null,muted:false,pendingIce:[]};renderCall()}},
+call_requested:d=>{if(!callState){callState={role:'callee',kind:d&&d.callKind==='video'?'video':'voice',status:'incoming',pc:null,stream:null,muted:false,camOff:false,pendingIce:[]};renderCall()}},
 call_request_sent:()=>{if(callState&&callState.role==='caller')renderCall()},
 call_accepted:()=>onCallAccepted(),
 call_declined:d=>{endCallLocal();addMsg(d.reason==='timeout'?callStr()[12]:callStr()[10],'sys')},
@@ -1423,7 +1446,7 @@ social_revealed:d=>addMsg(`Social swap: Their ${d.platform}: ${d.handle}`,'sys')
 setInterval(()=>{if(callState&&callState.status==='live')renderCall()},1000);renderCall();
 const INFO={safety:['Safety','Stranger Anywhere is 18+ only. Adults can speak freely here, including strong language — there is no profanity filter. You are always in control: Skip or Block anyone, any time, and a blocked person is not matched with you again on this device (blocks are stored on your device; a new device or cleared site data starts fresh). Block ends the chat and that person is not matched with you again on this device; for anything illegal use the authorities listed on /safety. Full safety and grievance page: /safety Hard lines: no minors, nothing illegal, no threats of violence, no doxxing other people. Think before sharing personal details — the other person keeps their own copy of the chat.'],
 terms:['Terms','By using Stranger Anywhere you confirm you are 18 or older. Speak freely; strong language between adults is allowed. No minors, no illegal content or activity, no threats of violence, no doxxing others, no spam flooding. We may end chats and block users who break these hard lines.'],
-privacy:['Privacy','Stranger Anywhere has no accounts. Text, quote-replies, photos/videos and call signaling are end-to-end encrypted (per-chat ECDH + AES-GCM): our server relays ciphertext only, cannot read them, and never stores them; keys exist only in the two browsers and are deleted when the chat ends. Honest limits: the server still sees metadata (that a chat exists, timing, sizes, countries), there is no identity verification, and a malicious server could try to substitute keys — compare the safety code shown in chat on both screens to rule that out. Games, icebreakers and Social Swap handles are not end-to-end encrypted. Chats delete themselves when they end, from this device too — unless you turn on “Keep chats on this device” in History, in which case your copy lives only in this browser and you can delete any chat or all of it there. Voice calls are peer-to-peer (WebRTC) only after both sides accept: audio never passes through or is stored on our server and is not recorded by us — but a peer-to-peer connection can reveal your network (IP) address to the other person, so decline if that matters to you. Passport and preferences live only in this browser. One honest exception: a random device id stored in this browser is sent only as a hash, used so your blocks persist across sessions. Your IP address itself is never stored. The other person has their own copy of your conversation. If ads are ever enabled, they are labelled, closable, and never based on what you say in chat.']};
+privacy:['Privacy','Stranger Anywhere has no accounts. Text, quote-replies, photos/videos and call signaling are end-to-end encrypted (per-chat ECDH + AES-GCM): our server relays ciphertext only, cannot read them, and never stores them; keys exist only in the two browsers and are deleted when the chat ends. Honest limits: the server still sees metadata (that a chat exists, timing, sizes, countries), there is no identity verification, and a malicious server could try to substitute keys — compare the safety code shown in chat on both screens to rule that out. Games, icebreakers and Social Swap handles are not end-to-end encrypted. Chats delete themselves when they end, from this device too — unless you turn on “Keep chats on this device” in History, in which case your copy lives only in this browser and you can delete any chat or all of it there. Voice and video calls are peer-to-peer (WebRTC) only after both sides accept — camera and mic stay off until then: audio/video never passes through or is stored on our server and is not recorded by us — but a peer-to-peer connection can reveal your network (IP) address to the other person, so decline if that matters to you. Passport and preferences live only in this browser. One honest exception: a random device id stored in this browser is sent only as a hash, used so your blocks persist across sessions. Your IP address itself is never stored. The other person has their own copy of your conversation. If ads are ever enabled, they are labelled, closable, and never based on what you say in chat.']};
 document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const[iT,iX]=INFO[b.dataset.info];$('infoTitle').textContent=iT;$('infoText').textContent=iX;$('infoModal').classList.add('on')});
 $('infoClose').onclick=()=>$('infoModal').classList.remove('on');
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.dataset.screen=id;window.scrollTo(0,0)}
@@ -1444,14 +1467,15 @@ $('logoHome').addEventListener('click',e=>window.goHome(e));
 window.addEventListener('pagehide',()=>{histEnd();clearChat()});
 window.addEventListener('pageshow',e=>{if(e.persisted){clearChat();hideEnded();show('home')}});
 applyI18n();initAds();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),{once:true});
 /* Presence id is per BROWSER (localStorage), not per tab: two tabs of the
    same person are one person online. Heartbeat 10s; pagehide sends a leave
    beacon so closing the tab drops the count at once, not 45s later. */
 let tabId=null;try{tabId=localStorage.getItem('msa_presence')}catch(e){}
 if(!tabId){tabId=crypto.randomUUID?crypto.randomUUID():'123e4567-e89b-42d3-a456-426614174000';try{localStorage.setItem('msa_presence',tabId)}catch(e){}}
-const pollStats=()=>{if(document.body.dataset.screen&&document.body.dataset.screen!=='home')return;fetch('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:tabId})}).then(r=>r.json()).then(d=>{if(typeof d.online==='number')setOnline(d.online)}).catch(()=>{})};pollStats();setInterval(pollStats,10000);
+const pollStats=()=>{if(document.hidden)return;if(document.body.dataset.screen&&document.body.dataset.screen!=='home')return;fetch('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:tabId})}).then(r=>r.json()).then(d=>{if(typeof d.online==='number')setOnline(d.online)}).catch(()=>{})};pollStats();setInterval(pollStats,10000);
 window.addEventListener('pagehide',()=>{try{navigator.sendBeacon('/api/presence',new Blob([JSON.stringify({tab:tabId,leave:true})],{type:'application/json'}))}catch(e){}});
-window.addEventListener('pageshow',e=>{if(e.persisted)pollStats()});
+window.addEventListener('pageshow',e=>{if(e.persisted)pollStats()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollStats()});
 </script>
 </body>
 </html>

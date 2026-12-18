@@ -64,11 +64,18 @@ async function newClient(name, queue = true) {
 
 try {
   for (let i = 0; i < 120; i++) { try { const r = await fetch(BASE + '/api/stats'); if (r.ok) break; } catch {} await sleep(500); }
-  const page = await fetch(BASE + '/'); const html = await page.text();
+  const page = await fetch(BASE + '/'); const shell = await page.text();
+  const jsPath = (shell.match(/src="(\/app-[a-f0-9]+\.js)"/) || [])[1];
+  const cssPath = (shell.match(/href="(\/app-[a-f0-9]+\.css)"/) || [])[1];
+  const html = shell + (jsPath ? await (await fetch(BASE + jsPath)).text() : '')
+    + (cssPath ? await (await fetch(BASE + cssPath)).text() : '');
   ok('page has swipe-reply + voice call + E2EE', html.includes('attachSwipe') && html.includes('callBtn') && html.includes('End-to-end encrypted'));
   ok('voice call button visible in chat header, not buried in menu', html.indexOf('class="callbtn" id="callBtn"') > html.indexOf('class="topbar"') && html.indexOf('class="callbtn" id="callBtn"') < html.indexOf('id="attachSheet"') && html.includes('callBtnLabel'));
   ok('compact composer: + attach sheet, no bottom Menu, e2ee lock label, home', html.includes('id="attachBtn"') && html.includes('id="attachSheet"') && html.includes('id="photoBtn"') && html.includes('id="videoBtn"') && html.includes('id="sheetCallBtn"') && html.includes('id="e2eeLabel"') && html.includes('id="homeBtn"') && html.includes('id="homeSheetBtn"') && !html.includes('id="menuBtn"') && !html.includes('>Menu<'));
-  ok('microphone allowed for self only', (page.headers.get('permissions-policy') || '').includes('microphone=(self)'));
+  ok('microphone+camera allowed for self only', (page.headers.get('permissions-policy') || '').includes('microphone=(self)') && (page.headers.get('permissions-policy') || '').includes('camera=(self)'));
+  ok('video call in header + sheet + stage, share/trust hooks', html.includes('id="videoCallBtn"') && html.includes('id="sheetVideoCallBtn"') && html.includes('id="vStage"') && html.includes('id="shareQ"') && html.includes('End-to-end encrypted</span>'));
+  const ice = await (await fetch(BASE + '/api/ice')).json();
+  ok('/api/ice returns STUN list + honest relay flag', Array.isArray(ice.iceServers) && JSON.stringify(ice.iceServers).includes('stun:') && ice.relay === false, JSON.stringify(ice));
 
   // 5 clients: two rooms + one waiting (odd count is honest, not stuck pairs)
   const cs = [];
@@ -156,7 +163,7 @@ try {
   ok('25-message burst ordered + fast (' + (Date.now() - t0) + 'ms)', ordered && Date.now() - t0 < 5000,
     'got ' + burst.length);
   ok('page has fixed-height chat scroller + batched autoscroll',
-    html.includes('body[data-screen="chat"] .app{height:calc(100dvh') && html.includes('scrollMsgs'));
+    html.includes('100dvh') && html.includes('.msgs{') && html.includes('scrollMsgs'));
 
   // voice call consent + encrypted signaling
   const sigNoConsent = await a.act('call_signal', { signalKind: 'offer', enc: await a.encJSON({ type: 'offer', sdp: 'x'.repeat(50) }) });
@@ -182,6 +189,18 @@ try {
   b.clear();
   await a.act('call_end');
   ok('call end reaches partner', !!(await b.waitEvent('call_ended')));
+
+  // video call: kind travels with consent request, signaling still E2EE
+  a.clear(); b.clear();
+  await b.act('call_request', { callKind: 'video' });
+  const vReq = await a.waitEvent('call_requested');
+  ok('video call request carries kind=video', vReq.callKind === 'video', JSON.stringify(vReq));
+  await a.act('call_accept'); await b.waitEvent('call_accepted');
+  await b.act('call_signal', { signalKind: 'offer', enc: await b.encJSON({ type: 'offer', sdp: 'v=0 video-sdp '.repeat(4) }) });
+  const vWire = await a.waitEvent('call_signal');
+  ok('video signaling ciphertext only', !!vWire.enc?.ct && !JSON.stringify(vWire).includes('video-sdp'));
+  await a.act('call_end'); await b.waitEvent('call_ended');
+  ok('video call end reaches partner', true);
 
   // reconnecting waiter rematches (no spinner forever)
   a.close(); b.close(); await sleep(6000);

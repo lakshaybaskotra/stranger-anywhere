@@ -83,25 +83,30 @@ await pathTest('partner-left', async (a, b) => {
 }
 // client source: instant wipe wiring + no report UI/copy
 {
-  const html = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
+  const { readdirSync } = await import('node:fs');
+  const bundle = readdirSync(new URL('./public/', import.meta.url))
+    .filter(f => /^app-[a-f0-9]+\.js$/.test(f))
+    .map(f => readFileSync(new URL('./public/' + f, import.meta.url), 'utf8')).join('');
+  const html = shell + bundle;
   const canon = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  ok('chat_ended wipes before modal/next', html.includes('histEnd();clearChat();if(skipping)') && html.includes('else showEnded'));
+  ok('chat_ended wipes before modal/next', canon.includes('histEnd();clearChat();if(skipping)') && canon.includes('else showEnded') && html.includes('clearChat'));
   ok('wipe revokes media blob urls + clears draft/icebreaker/handle',
-    html.includes('mediaUrls.splice(0).forEach(u=>URL.revokeObjectURL(u))') &&
-    html.includes("$('mInput').value=''") && html.includes("$('iceText').textContent=''") &&
-    html.includes("$('socHandle').value=''"));
-  ok('pagehide + bfcache pageshow wipe', html.includes("addEventListener('pagehide'") && html.includes('e.persisted'));
+    canon.includes('mediaUrls.splice(0).forEach(u=>URL.revokeObjectURL(u))') &&
+    canon.includes("$('mInput').value=''") && canon.includes("$('iceText').textContent=''") &&
+    canon.includes("$('socHandle').value=''") && html.includes('revokeObjectURL'));
+  ok('pagehide + bfcache pageshow wipe', canon.includes("addEventListener('pagehide'") && canon.includes('e.persisted') && html.includes('pagehide'));
   ok('no report UI/picker/action in client',
     !html.includes('reportBtn') && !html.includes('repModal') && !html.includes("act('report'") &&
     !canon.includes('reportBtn'));
   ok('history opt-in default off (auto-delete default)',
-    html.includes("localStorage.getItem('msa_history_on')==='1'") && html.includes('if(!histEnabled())histClear()'));
+    canon.includes("localStorage.getItem('msa_history_on')==='1'") && canon.includes('if(!histEnabled())histClear()') && html.includes('msa_history_on'));
   ok('Skip + Block still present', html.includes('id="nextBtn"') && html.includes('id="blockBtn"'));
   // Start-button regression (2026-12-18): removed 18+ checkbox left $('gate')
   // refs; hideNotice() threw on Start tap, nothing happened. Every $('id')
   // reference must exist in the page.
-  for (const [label, src] of [['cloudflare', html], ['canonical', canon]]) {
-    const ids = new Set([...src.matchAll(/id="([^"]+)"/g)].map(x => x[1]));
+  for (const [label, src, idSrc] of [['cloudflare', bundle, shell], ['canonical', canon, canon]]) {
+    const ids = new Set([...idSrc.matchAll(/id="([^"]+)"/g)].map(x => x[1]));
     const missing = [...new Set([...src.matchAll(/\$\('([A-Za-z0-9_-]+)'\)/g)].map(x => x[1]))]
       .filter(id => !ids.has(id));
     ok(label + ' client: no missing element refs (Start tap cannot throw)', missing.length === 0, missing.join(','));

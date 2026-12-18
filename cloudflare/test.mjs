@@ -96,8 +96,17 @@ try {
   ok('wrangler dev boots locally', await waitReady(), bootLog.slice(-500));
 
   const page = await fetch(BASE + '/');
-  const html = await page.text();
-  ok('page 200 + CSP nonce', page.status === 200 && /script-src 'nonce-/.test(page.headers.get('content-security-policy') || ''));
+  const shell = await page.text();
+  const jsPath = (shell.match(/src="(\/app-[a-f0-9]+\.js)"/) || [])[1];
+  const jsRes = jsPath ? await fetch(BASE + jsPath) : null;
+  const html = shell + (jsRes ? await jsRes.text() : '');
+  ok('page 200 + CSP self-only scripts (no inline)', page.status === 200 &&
+    /script-src 'self'/.test(page.headers.get('content-security-policy') || '') &&
+    !shell.includes('<script>'));
+  ok('shell is small + revalidatable, app JS immutable-cached',
+    shell.length < 20000 && (page.headers.get('cache-control') || '').includes('must-revalidate') &&
+    !!jsRes && (jsRes.headers.get('cache-control') || '').includes('immutable') && (jsRes.headers.get('content-type') || '').includes('javascript'),
+    shell.length + ' ' + page.headers.get('cache-control'));
   ok('page is Stranger Anywhere, WS transport', html.includes('Stranger Anywhere') && html.includes('/api/ws') && !html.includes('EventSource'));
   ok('one-tap start: no 18+ checkbox, affirmation line present',
     !html.includes('id="gate"') && html.includes('By tapping Start you confirm you are 18+'));
@@ -130,16 +139,18 @@ try {
 
   const a = new Client(), b = new Client();
   await a.connect('IN'); await b.connect('JP');
-  const prefsA = { lang: 'English', vibe: 'Casual', tags: ['music'], country: 'IN', region: 'different-country', uiLang: 'en', tz: 330 };
-  const prefsB = { lang: 'English', vibe: 'Casual', tags: ['music'], country: 'JP', region: 'different-country', uiLang: 'en', tz: 540 };
+  const prefsA = { lang: 'English', vibe: 'Casual', tags: ['music'], country: 'JP', /* SPOOF attempt: edge says IN, must win */ region: 'different-country', uiLang: 'en', tz: 330 };
+  const prefsB = { lang: 'English', vibe: 'Casual', tags: ['music'], country: 'IN', /* SPOOF attempt: edge says JP, must win */ region: 'different-country', uiLang: 'en', tz: 540 };
   ok('join A', (await a.join(prefsA)).ok === true);
   ok('join B', (await b.join(prefsB)).ok === true);
   await a.act('queue', { prefs: prefsA });
   await b.act('queue', { prefs: prefsB });
   const matchA = await a.waitEvent('matched');
   const matchB = await b.waitEvent('matched');
-  ok('A sees partner country JP (flag image source)', matchA.partner.country === 'JP', JSON.stringify(matchA.partner));
-  ok('B sees partner country IN', matchB.partner.country === 'IN');
+  ok('A sees partner country JP from edge, spoofed prefs ignored', matchA.partner.country === 'JP', JSON.stringify(matchA.partner));
+  ok('B sees partner country IN from edge, spoofed prefs ignored', matchB.partner.country === 'IN');
+  const meIn = await (await fetch(BASE + '/api/me?devCountry=IN')).json();
+  ok('/api/me locked to edge country', meIn.country === 'IN', JSON.stringify(meIn));
   ok('icebreaker both sides', !!matchA.icebreaker && !!matchB.icebreaker);
   await Promise.all([a.e2eeStart(), b.e2eeStart()]);
 

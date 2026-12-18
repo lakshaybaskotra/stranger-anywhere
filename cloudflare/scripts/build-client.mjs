@@ -3,7 +3,9 @@
 // Cloudflare version = one WebSocket to the Matchmaker Durable Object
 // (hibernation-friendly). UI, languages, history, ads, games: identical.
 // Run after any edit to ../public/index.html:  node scripts/build-client.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { transformSync } from 'esbuild';
 
 const src = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
 
@@ -71,5 +73,27 @@ if (out.includes('EventSource') || out.includes('/api/action') || out.includes('
   console.error('old transport references remain after patch');
   process.exit(1);
 }
+/* Optimization pass (2026-12-18): split CSS/JS into content-hashed,
+   minified, immutable-cacheable assets. The HTML shell shrinks from ~178KB
+   to ~15KB and repeat visits load JS/CSS from cache (service worker too),
+   instead of re-downloading everything no-store on every visit. */
+const pubDir = new URL('../public/', import.meta.url);
+for (const f of readdirSync(pubDir)) if (/^app-[a-f0-9]+\.(js|css)$/.test(f)) unlinkSync(new URL(f, pubDir));
+const hash = s => createHash('sha256').update(s).digest('hex').slice(0, 10);
+const styleM = out.match(/<style>([\s\S]*?)<\/style>/);
+const scriptM = out.match(/<script>([\s\S]*?)<\/script>/);
+if (!styleM || !scriptM) { console.error('style/script blocks not found'); process.exit(1); }
+const css = transformSync(styleM[1], { loader: 'css', minify: true }).code;
+const js = transformSync(scriptM[1], { loader: 'js', minify: true, target: 'es2020', charset: 'utf8' }).code;
+const cssName = `app-${hash(css)}.css`, jsName = `app-${hash(js)}.js`;
+writeFileSync(new URL(cssName, pubDir), css);
+writeFileSync(new URL(jsName, pubDir), js);
+out = out.replace(styleM[0], `<link rel="stylesheet" href="/${cssName}">`)
+         .replace(scriptM[0], `<script src="/${jsName}" defer></script>`);
+/* Service worker with a cache name tied to this build's assets. */
+const sw = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
+  .replace('__CACHE__', 'sa-' + hash(css + js));
+writeFileSync(new URL('sw.js', pubDir), sw);
 writeFileSync(new URL('../public/index.html', import.meta.url), out);
-console.log('cloudflare/public/index.html written', out.length, 'bytes');
+console.log('cloudflare/public/index.html written', out.length, 'bytes;',
+  cssName, css.length, 'bytes;', jsName, js.length, 'bytes');
