@@ -16,5 +16,12 @@ t('attach sheet capped + scrolls', /\.chat>\.attachsheet\.on\{[^}]*max-height:36
 t('panel stays open on propose (no close in startGame)', !/startGame[\s\S]{0,300}gPanel.*remove/.test(s.slice(s.indexOf('window.startGame'),s.indexOf('window.startGame')+400)));
 t('consent rendered inside panel', s.includes('gProposal.role===\'recipient\'') && s.includes('data-act="acceptGame"'));
 t('incoming proposal opens panel', s.includes("game_proposed:d=>{gProposal={game:d.game,role:'recipient'};curGame=d.game"));
+t('no duplicate Chat tab (Start is sole primary)', !s.includes('id="navChat"') && s.includes('id="startBtn"'));
+t('bottom nav Home/Passport only', s.includes('id="navHome"') && s.includes('id="navPassport"'));
+t('main clears fixed bottom nav (country/footer not covered)', s.includes('padding:0 14px calc(128px + env(safe-area-inset-bottom))'));
+t('video call full-screen stage', s.includes('body.videocall .vstage.on{position:fixed;inset:0;z-index:60'));
+t('video PiP corner + controls overlay bottom', s.includes('body.videocall .vstage video.local') && s.includes('body.videocall #cPrompt{position:fixed'));
+t('video chat toggle shrinks stage', s.includes('toggleVideoChat') && s.includes('body.videocall-chat .vstage.on'));
+t('video class cleared on end', s.includes("classList.remove('videocall','videocall-chat')"));
 console.log(`mobile-layout ${n - fail}/${n}`);
 process.exit(fail ? 1 : 0);

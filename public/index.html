@@ -320,8 +320,8 @@ header{background:transparent;border-bottom:0}
 .logotxt{display:flex;flex-direction:column;line-height:1.15}
 .online{border:0;background:transparent;padding:2px 0 0;font-size:13px;font-weight:600}
 #uiLang{border-radius:999px;padding:10px 14px;background:var(--panel);box-shadow:0 6px 18px -12px rgba(60,40,20,.35)}
-main{max-width:700px;padding:0 14px 104px}
-.hero{max-width:none;margin:8px 0 0;padding:34px 26px 24px;background:var(--panel);border:1px solid var(--line);border-radius:32px;box-shadow:0 24px 50px -34px rgba(60,40,20,.45);min-height:calc(100dvh - 210px);display:flex;flex-direction:column;justify-content:center}
+main{max-width:700px;padding:0 14px calc(128px + env(safe-area-inset-bottom))}
+.hero{max-width:none;margin:8px 0 0;padding:34px 26px 24px;background:var(--panel);border:1px solid var(--line);border-radius:32px;box-shadow:0 24px 50px -34px rgba(60,40,20,.45);display:flex;flex-direction:column;justify-content:center}
 h1{font-size:clamp(36px,8vw,52px);text-align:center}
 .sub{text-align:center;margin-inline:auto}
 .startcard{border:0;box-shadow:none;padding:8px 2px 0;background:transparent}
@@ -335,7 +335,7 @@ body[data-screen="chat"] .app{height:calc(100dvh - 196px);padding:14px 16px calc
 .qelapsed{font-size:15px;font-weight:700;color:var(--acc-d);font-variant-numeric:tabular-nums;margin-bottom:8px}
 .spin{width:34px;height:34px;margin:0 auto 18px}
 #cancelQ{border-radius:999px;padding:13px 30px}
-.bottomnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:25;width:min(672px,calc(100vw - 24px));display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px;box-shadow:0 20px 44px -20px rgba(60,40,20,.45)}
+.bottomnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:25;width:min(440px,calc(100vw - 24px));display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px;box-shadow:0 20px 44px -20px rgba(60,40,20,.45)}
 .bottomnav button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;color:var(--txt);border-radius:999px;padding:14px 8px;font-weight:760;font-size:15px;min-height:52px}
 .bottomnav button svg{width:21px;height:21px;flex:none}
 .bottomnav button.on{background:var(--acc);color:#fff}
@@ -345,8 +345,8 @@ body[data-screen="chat"] .app{height:calc(100dvh - 196px);padding:14px 16px calc
  .logo{font-size:17px;gap:9px}.logo svg{width:40px;height:40px}
  .online{font-size:12px;padding-top:1px}
  #uiLang{width:104px;padding:8px 9px}
- main{padding:0 10px 100px}
- .hero{padding:26px 18px 18px;border-radius:28px;min-height:calc(100dvh - 200px)}
+ main{padding:0 10px calc(124px + env(safe-area-inset-bottom))}
+ .hero{padding:26px 18px 18px;border-radius:28px}
  .app{border-radius:28px;padding:16px 14px}
  body[data-screen="chat"] .app{height:calc(100dvh - 188px);padding:10px 12px}
  .qicon{width:128px;height:128px}.qicon svg{width:80px;height:80px}
@@ -415,6 +415,20 @@ body[data-screen="chat"] .app{height:calc(100dvh - 92px);min-height:0;overflow:h
  .vstage{max-height:30dvh}
  .ice p{font-size:13.5px}
 }
+
+/* Video call full-screen 2026-12-18: remote fills screen, PiP corner,
+   controls overlay bottom, chat hidden behind (toggle shrinks stage). */
+body.videocall{overflow:hidden}
+body.videocall .vstage.on{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;aspect-ratio:auto;max-height:none;background:#000}
+body.videocall .vstage video.remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+body.videocall .vstage video.local{position:absolute;top:calc(14px + env(safe-area-inset-top));inset-inline-end:14px;bottom:auto;width:104px;max-width:28vw;aspect-ratio:3/4;border-radius:16px;z-index:2;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+body.videocall #cPrompt{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:61;width:min(560px,calc(100vw - 24px));margin:0;background:rgba(20,16,12,.82);border-color:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:10px 12px;backdrop-filter:blur(8px)}
+body.videocall #cPrompt p{color:#fff;flex:0 1 auto;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-start:8px}
+body.videocall #cPrompt button{border-radius:999px;white-space:nowrap;flex:none}
+body.videocall .bottomnav{display:none}
+body.videocall-chat .vstage.on{inset:0 0 auto 0;height:44dvh}
+body.videocall-chat #cPrompt{bottom:auto;top:calc(44dvh + 8px)}
+@media(max-width:560px){body.videocall .vstage video.local{width:88px}body.videocall #cPrompt{gap:7px;padding:8px}body.videocall #cPrompt button{padding:10px 12px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
 </style>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
@@ -447,7 +461,6 @@ body[data-screen="chat"] .app{height:calc(100dvh - 92px);min-height:0;overflow:h
 <div class="quiet">
 <button id="prToggle" type="button" data-t="prefs"></button>
 <button id="invBtn" type="button" data-t="invite" disabled></button>
-<button id="ppToggle" type="button" data-t="passport"></button>
 <button id="histToggle" type="button"></button>
 <button id="shareBtn" type="button">Share</button>
 </div>
@@ -536,7 +549,6 @@ body[data-screen="chat"] .app{height:calc(100dvh - 92px);min-height:0;overflow:h
 
 <nav class="bottomnav" aria-label="Main">
 <button type="button" id="navHome" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg><span>Home</span></button>
-<button type="button" id="navChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg><span>Chat</span></button>
 <button type="button" id="navPassport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Passport</span></button>
 </nav>
 <aside id="adSlot" aria-label="Advertisement"><div class="adtop"><span class="adlabel">Ad</span><button id="adClose" type="button" aria-label="Close ad">×</button></div><div id="adBody"></div></aside>
@@ -803,7 +815,6 @@ if(v&&prefs.tags.length<3&&!prefs.tags.includes(v)){prefs.tags.push(v);savePrefs
 $('addTag').onclick=addTag;
 $('customTag').addEventListener('keydown',e=>{if(e.key==='Enter')addTag()});
 $('prToggle').onclick=()=>{$('prPanel').classList.toggle('on');$('ppPanel').classList.remove('on');$('histPanel').classList.remove('on')};
-$('ppToggle').onclick=()=>{$('ppPanel').classList.toggle('on');$('prPanel').classList.remove('on');$('histPanel').classList.remove('on')};
 $('histToggle').onclick=()=>{$('histPanel').classList.toggle('on');$('prPanel').classList.remove('on');$('ppPanel').classList.remove('on');renderHistory()};
 /* One-tap start: tapping Start IS the 18+ affirmation (line under the
    button, 14 languages). Server still rejects a join without
@@ -812,7 +823,7 @@ const gateOk=()=>true;
 /* ---------------- passport ---------------- */
 const MILES=[[' First hello',m=>m.chats>=1],[' 3 countries',m=>m.countries>=3],[' 5 countries',m=>m.countries>=5],[' 10 countries',m=>m.countries>=10],[' 10 chats',m=>m.chats>=10],[' 3-day streak',m=>m.streak>=3],[' 7-day streak',m=>m.streak>=7],[' 50 chats',m=>m.chats>=50]];
 const pMeta=()=>safeParse(localStorage.getItem('ajnabi_passport_meta'),{chats:0,streak:0,lastDay:''});
-function renderPassport(){try{const _m=pMeta();if(_m.chats>0)$('ppToggle').textContent=t('passport')+' · '+_m.chats+' chats'}catch(e){}
+function renderPassport(){try{const _m=pMeta();if(_m.chats>0){const _np=$('navPassport');if(_np)_np.querySelector('span').textContent=t('passport')+' · '+_m.chats}}catch(e){}
 const p=safeParse(localStorage.getItem('ajnabi_passport'),{}),m=pMeta();
 m.streak=+m.streak||0;m.chats=+m.chats||0; /* coerce: storage values go into innerHTML below */
 m.countries=Object.keys(p).length;
@@ -1192,7 +1203,7 @@ const s=gs(),name=GNAME[gProposal.game]||gProposal.game;
 el.innerHTML=gProposal.role==='recipient'
 ?`<p>${esc(s[0].replace('{g}',name))}</p><button class="gplay" data-act="acceptGame">${esc(s[1])}</button><button data-act="declineGame">${esc(s[2])}</button>`
 :`<p>${esc(s[3].replace('{g}',name))}</p><button data-act="cancelGame">${esc(t('cancel'))}</button>`;
-el.classList.add('on')}
+el.classList.add('on');if(typeof showStage==='function')showStage()}
 window.acceptGame=async()=>{const r=await act('game_accept');if(!r.ok){gProposal=null;renderGPrompt();renderGame()}};
 window.declineGame=async()=>{await act('game_decline');gProposal=null;renderGPrompt();renderGame()};
 window.cancelGame=async()=>{await act('game_cancel');gProposal=null;renderGPrompt();renderGame()};
@@ -1472,11 +1483,12 @@ if(callState.status==='incoming')el.innerHTML=`<p>${esc(isV?v[1]:s[1])}</p><butt
 else if(callState.status==='ringing')el.innerHTML=`<p>${esc(isV?v[2]:s[4])}</p><button data-act="cancelCall">${esc(t('cancel'))}</button>`;
 else{const sec=callState.startedAt?Math.max(0,Math.floor((Date.now()-callState.startedAt)/1000)):0;
 const mm=String(Math.floor(sec/60)).padStart(2,'0'),ss=String(sec%60).padStart(2,'0');
-el.innerHTML=`<p>${esc(callState.status==='live'?(isV?v[4]:s[6]).replace('{s}',mm+':'+ss):(isV?v[3]:s[5]))}</p><button data-act="muteCall">${esc(callState.muted?s[8]:s[7])}</button>${isV?`<button data-act="camCall">${esc(callState.camOff?v[6]:v[5])}</button>`:''}<button data-act="endCall">${esc(s[9])}</button>`}
+el.innerHTML=`<p>${esc(callState.status==='live'?(isV?v[4]:s[6]).replace('{s}',mm+':'+ss):(isV?v[3]:s[5]))}</p><button data-act="muteCall">${esc(callState.muted?s[8]:s[7])}</button>${isV?`<button data-act="camCall">${esc(callState.camOff?v[6]:v[5])}</button><button data-act="toggleVideoChat">Chat</button>`:''}<button data-act="endCall">${esc(s[9])}</button>`}
 el.classList.add('on')}
 async function getMedia(kind){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},
 video:kind==='video'?{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}:false})}
 function showStage(){const on=callState&&callState.kind==='video'&&(callState.status==='connecting'||callState.status==='live');
+document.body.classList.toggle('videocall',!!on);if(!on)document.body.classList.remove('videocall-chat');
 $('vStage').classList.toggle('on',!!on);
 if(on&&callState.stream)$('localVideo').srcObject=callState.stream}
 function makePc(){const pc=new RTCPeerConnection({iceServers:(callState&&callState.iceServers)||ICE_SERVERS,iceCandidatePoolSize:2});
@@ -1496,7 +1508,7 @@ function endCallLocal(){icePromise=null;if(!callState)return;const st=callState;
 clearInterval(st.timer);
 if(st.stream)st.stream.getTracks().forEach(tr=>tr.stop());
 if(st.pc)try{st.pc.close()}catch(e){}
-const a=$('callAudio');a.srcObject=null;$('remoteVideo').srcObject=null;$('localVideo').srcObject=null;$('vStage').classList.remove('on');renderCall()}
+const a=$('callAudio');a.srcObject=null;$('remoteVideo').srcObject=null;$('localVideo').srcObject=null;$('vStage').classList.remove('on');document.body.classList.remove('videocall','videocall-chat');renderCall()}
 async function startCall(kind){if(callState)return;kind=kind==='video'?'video':'voice';
 if(!navigator.mediaDevices||!window.RTCPeerConnection){addMsg(kind==='video'?vStr()[8]:callStr()[15],'sys');return}
 /* camera/mic stay OFF until the stranger accepts — consent first */
@@ -1513,6 +1525,7 @@ const r=await act('call_accept');if(!r.ok){endCallLocal();addMsg(callStr()[12],'
 window.declineCall=async()=>{await act('call_decline');endCallLocal()};
 window.cancelCall=async()=>{await act('call_cancel');endCallLocal()};
 window.endCall=async()=>{await act('call_end');endCallLocal();addMsg(callStr()[11],'sys')};
+window.toggleVideoChat=()=>{document.body.classList.toggle('videocall-chat')};
 window.muteCall=()=>{if(!callState||!callState.stream)return;callState.muted=!callState.muted;
 callState.stream.getAudioTracks().forEach(tr=>tr.enabled=!callState.muted);renderCall()};
 window.camCall=()=>{if(!callState||!callState.stream)return;callState.camOff=!callState.camOff;
@@ -1673,7 +1686,7 @@ terms:['Terms','By using Stranger Anywhere you confirm you are 18 or older. Spea
 privacy:['Privacy','Stranger Anywhere has no accounts. Text, quote-replies, emoji reactions, photos/videos and call signaling are end-to-end encrypted (per-chat ECDH + AES-GCM): our server relays ciphertext only, cannot read them, and never stores them; keys exist only in the two browsers and are deleted when the chat ends. Honest limits: the server still sees metadata (that a chat exists, timing, sizes, countries), there is no identity verification, and a malicious server could try to substitute keys — compare the safety code shown in chat on both screens to rule that out. Games, icebreakers and Social Swap handles are not end-to-end encrypted. Chats delete themselves when they end, from this device too — unless you turn on “Keep chats on this device” in History, in which case your copy lives only in this browser and you can delete any chat or all of it there. Voice and video calls are peer-to-peer (WebRTC) only after both sides accept — camera and mic stay off until then: audio/video never passes through or is stored on our server and is not recorded by us — but a peer-to-peer connection can reveal your network (IP) address to the other person, so decline if that matters to you. Passport and preferences live only in this browser. One honest exception: a random device id stored in this browser is sent only as a hash, used so your blocks persist across sessions. Your IP address itself is never stored. The other person has their own copy of your conversation. If ads are ever enabled, they are labelled, closable, and never based on what you say in chat.']};
 document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const[iT,iX]=INFO[b.dataset.info];$('infoTitle').textContent=iT;$('infoText').textContent=iX;$('infoModal').classList.add('on')});
 $('infoClose').onclick=()=>$('infoModal').classList.remove('on');
-function show(id,instant){if(instant)document.body.classList.add('instant');document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.dataset.screen=id;const nh=$('navHome'),nc=$('navChat');if(nh)nh.classList.toggle('on',id==='home');if(nc)nc.classList.toggle('on',id==='queue'||id==='chat');const np=$('navPassport');if(np&&id!=='home')np.classList.remove('on');window.scrollTo(0,0);if(instant)requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('instant')))}
+function show(id,instant){if(instant)document.body.classList.add('instant');document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.dataset.screen=id;const nh=$('navHome');if(nh)nh.classList.toggle('on',id==='home'||id==='queue');const np=$('navPassport');if(np&&id!=='home')np.classList.remove('on');window.scrollTo(0,0);if(instant)requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('instant')))}
 window.goHome=async e=>{if(e)e.preventDefault();
 const scr=document.body.dataset.screen;
 if(scr==='chat'){if(!await confirmBox('Go home?','This chat will end and delete itself, including its encryption keys.','End chat & go home'))return false;
@@ -1687,11 +1700,10 @@ document.addEventListener('click',e=>{
 const pk=e.target.closest('[data-pick]');if(pk&&!pk.disabled){const v=pk.dataset.pick;window.pick(/^\d+$/.test(v)?Number(v):v);return}
 const ac=e.target.closest('[data-act]');if(ac&&window[ac.dataset.act])window[ac.dataset.act]()});
 $('logoHome').addEventListener('click',e=>window.goHome(e));
-/* Bottom app nav: Home / Chat / Passport (passport is local-only, no account). */
+/* Bottom app nav: Home / Passport only. Start chatting (in the card,
+   under the captcha gate) is the ONE primary action — a Chat tab doing
+   the same thing was duplicate/confusing (Lakshay, 2026-12-18). */
 $('navHome').onclick=()=>{$('navPassport').classList.remove('on');window.goHome()};
-$('navChat').onclick=()=>{const scr=document.body.dataset.screen;if(scr==='queue'||scr==='chat')return;
-if(!$('startBtn').disabled)$('startBtn').click();
-else{$('turnstileBox').scrollIntoView({behavior:'smooth',block:'center'});const st=$('tsStatus');if(st)st.textContent='Solve the human check, then tap Start.'}};
 $('navPassport').onclick=async()=>{const scr=document.body.dataset.screen;
 if(scr!=='home'){const ok=await window.goHome();if(document.body.dataset.screen!=='home')return}
 $('ppPanel').classList.add('on');$('prPanel').classList.remove('on');$('histPanel').classList.remove('on');
