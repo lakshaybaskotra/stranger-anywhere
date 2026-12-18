@@ -28,6 +28,7 @@ const act=(type,extra={})=>wsCall({kind:'action',type,...extra});
 let esGen=0,reconnectTimer=null,reconnectDelay=1000,sessionReplaced=false;
 function addBusyNotice(msg){let el=document.getElementById('busyNote');if(!el){el=document.createElement('p');el.id='busyNote';el.className='note';const home=document.getElementById('s-home');if(home)home.appendChild(el)}el.textContent=msg}
 let connectIntent=null; /* retry must remember WHY we connected (queue!) — losing it bounced users home forever */
+window.__clearQueueIntent=()=>{connectIntent=null}; /* Cancel must also kill the reconnect intent, or a dead-socket cancel re-queues on reconnect */
 async function connect(intent){
 const gen=++esGen;sessionReplaced=false;if(intent)connectIntent=intent;intent=connectIntent;
 if(es&&es.readyState===1&&clientId)return; /* already live */

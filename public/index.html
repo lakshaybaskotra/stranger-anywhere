@@ -107,7 +107,10 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4vw,38px);lette
 .ghost:hover{border-color:var(--acc)}
 .invite-row{display:none;gap:8px;max-width:460px;margin:0 auto 18px}
 .invite-row.on{display:flex}
-.invite-row input{flex:1;min-width:0;border:1px dashed #c3b6a2;border-radius:10px;padding:11px 12px;background:#fff;color:var(--txt);font-size:14px}
+.invite-row input{flex:1;min-width:0;border:1px dashed #c3b6a2;border-radius:10px;padding:11px 12px;background:#fff;color:var(--txt);font-size:14px;text-overflow:ellipsis}
+.copybtn{display:inline-flex;align-items:center;gap:7px;flex:none}
+.copybtn svg{width:17px;height:17px;flex:none}
+.copybtn.copied{border-color:var(--ok);color:var(--ok)}
 .chat{flex:1;display:flex;flex-direction:column;min-height:0}
 .topbar{display:flex;align-items:center;gap:12px;padding:6px 2px 14px;border-bottom:1px solid var(--line)}
 .pinfo{flex:1;min-width:0}
@@ -368,9 +371,9 @@ html[lang="ur"] h1{line-height:1.5}
 <h2 data-t="queueTitle"></h2>
 <div class="qmeta"><span id="qPos"></span> · <span class="onlineN">—</span></div>
 <p id="qNote"></p>
-<div class="invite-row" id="invRow"><input id="invLink" readonly dir="ltr" aria-label="Private invite link"><button class="ghost" id="cpInv" data-t="copy"></button></div>
+<div class="invite-row" id="invRow"><input id="invLink" readonly dir="ltr" aria-label="Private invite link — tap to copy"><button class="ghost copybtn" id="cpInv" type="button" aria-label="Copy invite link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="cpInvLabel" data-t="copy"></span></button></div>
 <button class="ghost qshare" id="shareQ" type="button">Bring a friend online — more people, faster matches</button><br>
-<button class="ghost" id="cancelQ" data-t="cancel"></button>
+<button class="ghost" id="cancelQ" type="button" data-t="cancel"></button>
 </div>
 </div></section>
 
@@ -863,7 +866,8 @@ await new Promise(r=>{const t=setTimeout(r,3000);es.addEventListener('hello',()=
 function scheduleReconnect(gen){clearTimeout(reconnectTimer);
 reconnectTimer=setTimeout(()=>{if(gen===esGen)connect().catch(()=>scheduleReconnect(gen))},reconnectDelay);
 reconnectDelay=Math.min(reconnectDelay*2,15000)}
-function queueScreen(note){show('queue');$('qPos').textContent=t('position')+' —';
+let queueWanted=false,cancelPending=false;
+function queueScreen(note){queueWanted=true;cancelPending=false;show('queue');$('qPos').textContent=t('position')+' —';
 $('qNote').textContent=note||t('queueNote');qStart=Date.now();clearInterval(qTimer);
 qTimer=setInterval(()=>{if(document.body.dataset.screen!=='queue'){clearInterval(qTimer);return}
 const s=Math.round((Date.now()-qStart)/1000);
@@ -884,11 +888,24 @@ $('startBtn').textContent=t('start');show('home');showNotice(1)}
 $('invBtn').onclick=async()=>{if(!gateOk())return;hideNotice();await connect();
 queueScreen();
 await act('create_invite')};
-$('cpInv').onclick=()=>{$('invLink').select();navigator.clipboard&&navigator.clipboard.writeText($('invLink').value);$('cpInv').textContent='Copied '};
+async function copyInvite(){const inp=$('invLink'),btn=$('cpInv'),label=$('cpInvLabel');if(!inp.value)return;
+let done=false;
+try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(inp.value);done=true}}catch(e){}
+if(!done){try{inp.focus();inp.select();inp.setSelectionRange(0,inp.value.length);done=document.execCommand('copy')}catch(e){}}
+label.textContent=done?'Copied ✓':'Select & copy';btn.classList.toggle('copied',done);
+if(!done){inp.focus();inp.select()}
+setTimeout(()=>{label.textContent=t('copy');btn.classList.remove('copied')},2200)}
+$('cpInv').onclick=copyInvite;
+$('invLink').onclick=copyInvite;
 const shareSite=async()=>{const url=location.origin+location.pathname;const data={title:'Stranger Anywhere',text:'Talk to a stranger, anywhere in the world. Anonymous, no sign-up.',url};
 try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(url);$('shareQ').textContent='Link copied — send it to a friend'}}catch(e){}};
 $('shareQ').onclick=shareSite;$('shareBtn').onclick=shareSite;
-$('cancelQ').onclick=async()=>{clearInterval(qTimer);await act('cancel_queue');await act('cancel_invite');$('invRow').classList.remove('on');show('home')};
+function cancelQueueNow(){queueWanted=false;cancelPending=true;clearInterval(qTimer);
+if(window.__clearQueueIntent)window.__clearQueueIntent();
+$('invRow').classList.remove('on');show('home');
+Promise.allSettled([act('cancel_queue'),act('cancel_invite')]).then(rs=>{
+if(rs.every(r=>r.status==='fulfilled'&&r.value&&r.value.ok))cancelPending=false})}
+$('cancelQ').onclick=cancelQueueNow;
 
 /* ---------------- end-to-end encryption ----------------
    Per-chat ECDH P-256 keypair generated on this device; only the public
@@ -1345,12 +1362,16 @@ const d=new Date(Date.now()+tz*60000);
 return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' local'}
 const handlers={
 session_replaced:()=>{sessionReplaced=true;if(es)es.close();clearChat();hideEnded();show('home');showNotice(2)},
-hello:d=>setOnline(d.online),
+hello:d=>{setOnline(d.online);
+if(cancelPending&&!queueWanted)Promise.allSettled([act('cancel_queue'),act('cancel_invite')]).then(rs=>{
+if(rs.every(r=>r.status==='fulfilled'&&r.value&&r.value.ok))cancelPending=false})},
 stats:d=>{setOnline(d.online);if(d.position)$('qPos').textContent=t('position')+' #'+d.position+(d.inQueue?' · '+d.inQueue+' waiting':'')},
 queued:d=>{setOnline(d.online);$('qPos').textContent=t('position')+' #'+d.position},
 invite_created:d=>{$('invLink').value=location.origin+location.pathname+'?invite='+d.code;
 $('invRow').classList.add('on');$('qPos').textContent='Private room · code '+d.code},
 matched:d=>{
+if(!queueWanted&&document.body.dataset.screen==='home'){act('skip');return}
+queueWanted=false;
 partnerBlockKey=d.partner&&d.partner.blockKey||null;
 clearInterval(qTimer);hideEnded();clearChat();show('chat');stamp(d.partner.country);histStart(d.partner);
 $('pTitle').innerHTML=flagTag(d.partner.country,'flag-head')+'<span class="pname">'+esc(cName(d.partner.country))+'</span>';
@@ -1454,7 +1475,7 @@ window.goHome=async e=>{if(e)e.preventDefault();
 const scr=document.body.dataset.screen;
 if(scr==='chat'){if(!await confirmBox('Go home?','This chat will end and delete itself, including its encryption keys.','End chat & go home'))return false;
 try{await act('skip')}catch(err){}histEnd();clearChat();hideEnded()}
-else if(scr==='queue'){clearInterval(qTimer);try{await act('cancel_queue');await act('cancel_invite')}catch(err){}$('invRow').classList.remove('on')}
+else if(scr==='queue'){cancelQueueNow();return false}
 show('home');return false};
 $('homeBtn').onclick=()=>window.goHome();
 $('homeSheetBtn').onclick=()=>{closeSheet();window.goHome()};
