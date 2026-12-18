@@ -1,89 +1,59 @@
-// Service worker regression test (Safari "Returned response is null").
-// Mocks self/caches/fetch and asserts respondWith ALWAYS resolves to a
-// real Response — navigation offline + empty cache included.
+// Kill-switch service worker test (2026-12-18).
+// v1 broke Safari navigation and stuck clients never loaded the fix.
+// /sw.js must now: skipWaiting on install; on activate delete ALL caches,
+// unregister itself, reload window clients; and NEVER intercept fetch.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert';
 
-const src = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
-  .replace('__CACHE__', 'sa-test');
+const src = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 
-function harness({ fetchImpl, cacheHit = null }) {
+function harness() {
   const listeners = {};
-  const store = new Map();
-  if (cacheHit) store.set('/', cacheHit);
+  const calls = { skipWaiting: 0, unregister: 0, deleted: [], navigated: [] };
   const sandbox = {
     console, URL, Response, Promise,
     location: { origin: 'https://example.test' },
-    fetch: fetchImpl,
     caches: {
-      open: async () => ({ put: async (k, v) => store.set(typeof k === 'string' ? k : k.url, v) }),
-      match: async k => store.get(typeof k === 'string' ? k : k.url),
-      keys: async () => [...store.keys()],
-      delete: async k => store.delete(k),
+      keys: async () => ['sa-old1', 'sa-old2'],
+      delete: async k => { calls.deleted.push(k); return true; },
     },
   };
   sandbox.self = sandbox;
   sandbox.addEventListener = (type, fn) => { listeners[type] = fn; };
-  sandbox.skipWaiting = async () => {};
-  sandbox.clients = { claim: async () => {} };
+  sandbox.skipWaiting = async () => { calls.skipWaiting++; };
+  sandbox.registration = { unregister: async () => { calls.unregister++; return true; } };
+  sandbox.clients = {
+    matchAll: async () => [
+      { url: 'https://example.test/', navigate: async u => { calls.navigated.push(u); } },
+      { url: 'https://example.test/?x=1', navigate: async u => { calls.navigated.push(u); } },
+    ],
+    claim: async () => {},
+  };
   vm.createContext(sandbox);
   vm.runInContext(src, sandbox);
-  return listeners;
+  return { listeners, calls };
 }
-function fireFetch(listeners, request) {
-  let responded = null;
-  listeners.fetch({ request, respondWith: p => { responded = p; } });
-  return responded;
-}
-const navReq = { method: 'GET', mode: 'navigate', url: 'https://example.test/' };
+
 let n = 0;
 const ok = (name, cond) => { assert(cond, name); console.log('ok -', name); n++; };
 
-// 1. Navigation, network OK -> network response
-{
-  const l = harness({ fetchImpl: async () => new Response('<html>live</html>', { status: 200 }) });
-  const r = await fireFetch(l, navReq);
-  ok('nav network ok returns 200 Response', r instanceof Response && r.status === 200);
-}
-// 2. THE BUG: navigation, network fails, cache EMPTY -> must not be null/undefined
-{
-  const l = harness({ fetchImpl: async () => { throw new Error('offline'); } });
-  const r = await fireFetch(l, navReq);
-  ok('nav offline + empty cache returns real Response (not null)', r instanceof Response);
-  ok('nav offline fallback is 503 reload page', r.status === 503 && (await r.text()).includes('Reload'));
-}
-// 3. Navigation, network fails, cache has shell -> cached shell
-{
-  const l = harness({
-    fetchImpl: async () => { throw new Error('offline'); },
-    cacheHit: new Response('<html>cached</html>', { status: 200 }),
-  });
-  const r = await fireFetch(l, navReq);
-  ok('nav offline serves cached shell', r instanceof Response && (await r.text()).includes('cached'));
-}
-// 4. Navigation, fetch resolves undefined (weird Safari path) -> still a Response
-{
-  const l = harness({ fetchImpl: async () => undefined });
-  const r = await fireFetch(l, navReq);
-  ok('nav fetch undefined still returns Response', r instanceof Response);
-}
-// 5. Asset, network fails, no cache -> 504 Response, not null
-{
-  const l = harness({ fetchImpl: async () => { throw new Error('offline'); } });
-  const r = await fireFetch(l, { method: 'GET', mode: 'cors', url: 'https://example.test/app-abc123.js' });
-  ok('asset offline returns 504 Response', r instanceof Response && r.status === 504);
-}
-// 6. API requests are never intercepted
-{
-  const l = harness({ fetchImpl: async () => new Response('{}') });
-  const r = fireFetch(l, { method: 'GET', mode: 'cors', url: 'https://example.test/api/me' });
-  ok('/api not intercepted', r === null);
-}
-// 7. Non-GET never intercepted
-{
-  const l = harness({ fetchImpl: async () => new Response('{}') });
-  const r = fireFetch(l, { method: 'POST', mode: 'cors', url: 'https://example.test/' });
-  ok('POST not intercepted', r === null);
-}
+const { listeners, calls } = harness();
+ok('no fetch handler (nothing intercepted, Safari null bug impossible)', !listeners.fetch);
+
+let waited;
+listeners.install({ waitUntil: p => { waited = p; } });
+await waited;
+ok('install calls skipWaiting', calls.skipWaiting === 1);
+
+listeners.activate({ waitUntil: p => { waited = p; } });
+await waited;
+ok('activate deletes every cache', calls.deleted.join(',') === 'sa-old1,sa-old2');
+ok('activate unregisters itself', calls.unregister === 1);
+ok('activate reloads all window clients', calls.navigated.length === 2);
+
+ok('page no longer registers a service worker', !page.includes('serviceWorker.register'));
+ok('page cleans up old registrations', page.includes('getRegistrations'));
+
 console.log(`sw-test: ${n}/${n} pass`);

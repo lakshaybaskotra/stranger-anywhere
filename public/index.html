@@ -1467,7 +1467,11 @@ $('logoHome').addEventListener('click',e=>window.goHome(e));
 window.addEventListener('pagehide',()=>{histEnd();clearChat()});
 window.addEventListener('pageshow',e=>{if(e.persisted){clearChat();hideEnded();show('home')}});
 applyI18n();initAds();
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}),{once:true});
+/* No service worker (2026-12-18): v1 broke Safari navigation and stuck
+   clients could not load the fix. /sw.js is now a self-unregistering
+   kill switch; clean up any registration/cache this browser still holds.
+   Hashed assets stay fast via immutable HTTP caching. */
+if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{})},{once:true});
 /* Presence id is per BROWSER (localStorage), not per tab: two tabs of the
    same person are one person online. Heartbeat 10s; pagehide sends a leave
    beacon so closing the tab drops the count at once, not 45s later. */
