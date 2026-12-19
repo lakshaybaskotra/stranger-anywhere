@@ -1,6 +1,6 @@
 # Stranger Anywhere
 
-Talk to a stranger, anywhere in the world.
+Anonymous 1-on-1 chat with a stranger, anywhere in the world. No sign-up, chats auto-delete, real people only.
 
 **Live:** https://stranger-anywhere.anywhere-chat.workers.dev
 
