@@ -333,7 +333,17 @@ function compatScore(a, b) {
   return { score: s, shared, langOk: ls > 0, regionOk: !regionUnmet,
            prefOk: ls > 0 && !regionUnmet && specificMet && s >= 3 };
 }
+function samePerson(a, b) {
+  // One human, several sessions (second tab / reconnect ghost): match on
+  // device, not session, or a lone user matches themselves (online=1).
+  if (!a || !b) return false;
+  if (a.id === b.id) return true;
+  if (a.deviceHash && b.deviceHash && a.deviceHash === b.deviceHash) return true;
+  if (a.blockKey && b.blockKey && a.blockKey === b.blockKey) return true;
+  return false;
+}
 function blockedPair(a, b) {
+  if (samePerson(a, b)) return true;
   if (a.blocked.has(b.id) || b.blocked.has(a.id)) return true;
   if (b.blockKey && (a.blockedKeys || []).includes(b.blockKey)) return true;
   if (a.blockKey && (b.blockedKeys || []).includes(a.blockKey)) return true;
@@ -411,6 +421,7 @@ function icebreakerFor(client, idx) {
 }
 
 function startRoom(a, b, kind, shared) {
+  if (!a || !b || samePerson(a, b)) return false; // never your own stranger
   for (const c of [a, b]) {
     const qi = queue.indexOf(c.id);
     if (qi >= 0) queue.splice(qi, 1);
@@ -447,6 +458,7 @@ function startRoom(a, b, kind, shared) {
   send(a, 'matched', describe(a, b));
   send(b, 'matched', describe(b, a));
   broadcastStats();
+  return true;
 }
 
 function endRoom(room, reason, byId) {
@@ -494,6 +506,14 @@ function leaveRoom(client, reason) {
 
 function joinQueue(client) {
   if (client.state === 'chat') return;
+  // One queue slot per device: evict same-device entries (ghost/second
+  // tab), newest wins; disconnected ghosts are dropped outright.
+  for (const other of [...clients.values()]) {
+    if (other.id === client.id || !samePerson(client, other) || other.state === 'chat') continue;
+    if (!other.res) { dropClient(other); continue; }
+    const qi = queue.indexOf(other.id);
+    if (qi >= 0) { queue.splice(qi, 1); other.state = 'idle'; send(other, 'session_replaced', {}); }
+  }
   // Re-queueing while already queued (e.g. prefs tweak) must not reset the
   // fallback clock — that delayed the anyone-match indefinitely (fairness).
   if (!queue.includes(client.id)) { queue.push(client.id); client.queueSince = now(); }

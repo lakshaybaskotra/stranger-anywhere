@@ -429,7 +429,21 @@ export class Matchmaker {
   }
 
   // ---- matching (same logic as server.js)
+  samePerson(a, b) {
+    // One human can hold several sessions (second tab, in-app browser +
+    // Safari, reconnect ghost): presence id is per-browser so online
+    // counts them once, but each tab mints its own clientId. Matching
+    // must therefore compare the DEVICE, not just the session — else a
+    // lone user (online=1) gets matched with themselves.
+    if (!a || !b) return false;
+    if (a.id === b.id) return true;
+    if (a.deviceHash && b.deviceHash && a.deviceHash === b.deviceHash) return true;
+    if (a.blockKey && b.blockKey && a.blockKey === b.blockKey) return true;
+    if (a.presenceId && b.presenceId && a.presenceId === b.presenceId) return true;
+    return false;
+  }
   blockedPair(a, b) {
+    if (this.samePerson(a, b)) return true;
     if (a.blocked.includes(b.id) || b.blocked.includes(a.id)) return true;
     // Persistent device-local blocks: each client presents hashes of the
     // blockKeys it stored on its device; server matches against the
@@ -474,12 +488,28 @@ export class Matchmaker {
     // disconnected at join time, DO eviction, skip/leave races) must not
     // strand eligible waiters on a spinner forever.
     const seen = new Set(), q = [];
-    for (const id of this.state.queue) {
-      if (seen.has(id)) continue; seen.add(id);
+    // One queue slot per device: keep the LAST (newest) entry per
+    // deviceHash, evict older same-device entries (ghost/second tab)
+    // back home. Without this a lone user occupies two slots and
+    // matches themselves while online honestly shows 1.
+    const lastByDevice = new Map();
+    this.state.queue.forEach((id, i) => {
       const c = this.client(id);
-      if (!c || c.state === 'chat' || c.state === 'ended' || c.state === 'invite_wait') continue;
+      const key = c && (c.deviceHash || c.blockKey || c.presenceId);
+      if (key) lastByDevice.set(key, i);
+    });
+    this.state.queue.forEach((id, i) => {
+      if (seen.has(id)) return; seen.add(id);
+      const c = this.client(id);
+      if (!c || c.state === 'chat' || c.state === 'ended' || c.state === 'invite_wait') return;
+      const key = c.deviceHash || c.blockKey || c.presenceId;
+      if (key && lastByDevice.get(key) !== i) {
+        c.state = 'idle';
+        this.send(c, 'session_replaced', {});
+        return;
+      }
       c.state = 'queue'; q.push(id);
-    }
+    });
     const changed = q.length !== this.state.queue.length || q.some((id, i) => id !== this.state.queue[i]);
     this.state.queue = q;
     return changed;
@@ -532,6 +562,9 @@ export class Matchmaker {
   }
   icebreakerFor(c, idx) { const bank = iceBankFor(c); return bank[idx % bank.length]; }
   startRoom(a, b, kind, shared) {
+    // Hard guard for every path (queue, invite, chat-again): a person
+    // is never their own stranger, whatever session ids they hold.
+    if (!a || !b || this.samePerson(a, b)) return false;
     for (const c of [a, b]) {
       const qi = this.state.queue.indexOf(c.id);
       if (qi >= 0) this.state.queue.splice(qi, 1);
@@ -564,6 +597,7 @@ export class Matchmaker {
     this.send(a, 'matched', describe(a, b));
     this.send(b, 'matched', describe(b, a));
     this.broadcastStats();
+    return true;
   }
   endRoom(room, reason, byId) {
     if (!room || room.ended) return;
@@ -602,6 +636,12 @@ export class Matchmaker {
   }
   joinQueue(c) {
     if (c.state === 'chat') return;
+    // Ghost cleanup: disconnected same-device sessions (old tab/reconnect
+    // leftovers) are dropped outright; a still-connected same-device
+    // queue entry is evicted by repairQueue (newest tab wins).
+    for (const other of Object.values(this.state.clients))
+      if (other.id !== c.id && this.samePerson(c, other) && !this.connected(other) && other.state !== 'chat')
+        this.dropClient(other);
     if (!this.state.queue.includes(c.id)) { this.state.queue.push(c.id); c.queueSince = now(); }
     c.state = 'queue';
     this.matchWaiting(); // match first: instant pair never flashes a queue screen
@@ -1244,7 +1284,7 @@ export class Matchmaker {
         c.tokenExpiresAt = now() + SESSION_TOKEN_MS;
       }
       att.clientId = c.id;
-      if (typeof msg.tab === 'string' && UUID_RE.test(msg.tab)) { att.presenceId = msg.tab; this.socketPresence.set(c.id, msg.tab); }
+      if (typeof msg.tab === 'string' && UUID_RE.test(msg.tab)) { att.presenceId = msg.tab; c.presenceId = msg.tab; this.socketPresence.set(c.id, msg.tab); }
       att.countedIp = att.ip;
       ws.serializeAttachment(att);
       this.ipSessions.set(att.ip, (this.ipSessions.get(att.ip) || 0) + 1);

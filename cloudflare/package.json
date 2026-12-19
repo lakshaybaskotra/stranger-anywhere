@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node sw-test.mjs && node cancel-invite-test.mjs && node autodelete-test.mjs && node pentest-test.mjs && node canary-test.mjs && node test.mjs && node queue-call-e2ee-test.mjs && node presence-test.mjs && node reaction-test.mjs && node mobile-layout-test.mjs && node passport-test.mjs && node match-latency-test.mjs && node prefs-test.mjs && node typing-test.mjs",
+    "test": "node sw-test.mjs && node cancel-invite-test.mjs && node autodelete-test.mjs && node pentest-test.mjs && node canary-test.mjs && node test.mjs && node queue-call-e2ee-test.mjs && node presence-test.mjs && node reaction-test.mjs && node mobile-layout-test.mjs && node passport-test.mjs && node match-latency-test.mjs && node prefs-test.mjs && node typing-test.mjs && node self-match-test.mjs",
     "loadtest": "node loadtest.mjs"
   },
   "devDependencies": {
