@@ -920,7 +920,7 @@ export class Matchmaker {
       }
       case 'typing': {
         const t = now();
-        if (room && !room.ended && partner && t - (c.lastTypingAt || 0) >= 400) {
+        if (room && !room.ended && partner && (!body.on || t - (c.lastTypingAt || 0) >= 400)) { /* off always relayed: a dropped off left 'typing' stuck */
           c.lastTypingAt = t;
           this.send(partner, 'typing', { on: !!body.on });
         }

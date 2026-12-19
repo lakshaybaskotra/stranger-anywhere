@@ -894,7 +894,7 @@ function handleAction(client, body) {
     case 'typing': {
       // UI sends at most ~1/s; forward at most ~2.5/s so typing can't flood.
       const t = now();
-      if (room && !room.ended && partner && t - (client.lastTypingAt || 0) >= 400) {
+      if (room && !room.ended && partner && (!body.on || t - (client.lastTypingAt || 0) >= 400)) { /* off always relayed */
         client.lastTypingAt = t;
         send(partner, 'typing', { on: !!body.on });
       }
