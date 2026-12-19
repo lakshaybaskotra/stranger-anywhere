@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://stranger-anywhere.anywhere-chat.workers.dev/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://stranger-anywhere.anywhere-chat.workers.dev/og.png">
-<link rel="stylesheet" href="/app-36d1914956.css">
+<link rel="stylesheet" href="/app-6359134d10.css">
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -85,15 +85,14 @@
 
 <section class="screen" id="s-queue"><div class="app">
 <div class="queue">
-<div class="qicon" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="5.9" y="5.9" width="88.3" height="88.3" rx="23.4" fill="#faf3e7" stroke="#2b2118" stroke-width="2.5"/><circle cx="34.7" cy="39.1" r="11.5" fill="#c2410c" stroke="#2b2118" stroke-width="2.3"/><circle cx="65.4" cy="39.1" r="11.5" fill="#f2a93b" stroke="#2b2118" stroke-width="2.3"/><path d="M68.9 67.7 A20.8 18.1 0 0 1 31.3 67.7" fill="none" stroke="#2b2118" stroke-width="5.7"/></svg></div>
-<div class="spin"></div>
+<div class="qicon" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="5.9" y="5.9" width="88.3" height="88.3" rx="23.4" fill="#faf3e7" stroke="#2b2118" stroke-width="2.5"/><circle class="qdot" cx="34.7" cy="39.1" r="11.5" fill="#c2410c" stroke="#2b2118" stroke-width="2.3"/><circle class="qdot qdot2" cx="65.4" cy="39.1" r="11.5" fill="#f2a93b" stroke="#2b2118" stroke-width="2.3"/><path class="qsmile" d="M68.9 67.7 A20.8 18.1 0 0 1 31.3 67.7" fill="none" stroke="#2b2118" stroke-width="5.7"/></svg></div>
 <h2 data-t="queueTitle"></h2>
-<div class="qelapsed" id="qElapsed" role="status">Searching…</div>
-<div class="qmeta"><span id="qPos"></span> · <span class="onlineN">—</span></div>
-<p id="qNote"></p>
+<div class="qelapsed" id="qElapsed" role="timer" aria-label="Waiting time">0:00</div>
 <div class="invite-row" id="invRow"><input id="invLink" readonly dir="ltr" aria-label="Private invite link — tap to copy"><button class="ghost copybtn" id="cpInv" type="button" aria-label="Copy invite link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="cpInvLabel" data-t="copy"></span></button></div>
-<button class="ghost qshare" id="shareQ" type="button">Bring a friend online — more people, faster matches</button><br>
+<div class="qactions">
 <button class="ghost" id="cancelQ" type="button" data-t="cancel"></button>
+<button class="qshare" id="shareQ" type="button">Invite a friend</button>
+</div>
 </div>
 </div></section>
 
@@ -112,7 +111,8 @@
 <button id="newIce">New</button>
 </div>
 <div class="vstage" id="vStage"><video class="remote" id="remoteVideo" autoplay playsinline></video><video class="local" id="localVideo" autoplay playsinline muted></video></div>
-<div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="Chat messages"><div class="typing" id="typing"><i></i><i></i><i></i></div></div>
+<div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="Chat messages"></div>
+<div class="typingbar"><div class="typing" id="typing" role="status" aria-live="polite"><span class="ttext" id="typingText">Stranger is typing</span><span class="tdots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
 <div class="gprompt" id="gPrompt"></div>
 <div class="gprompt" id="pPrompt"></div>
 <div class="gprompt" id="cPrompt"></div>
@@ -170,6 +170,6 @@
 <h3 id="cfTitle"></h3><p id="cfText"></p>
 <div class="row"><button class="ghost" id="cfNo" data-t="cancel"></button><button class="btn cta" id="cfYes"></button></div>
 </div></div>
-<script src="/app-d783e5f653.js" defer></script>
+<script src="/app-8ca71e08bf.js" defer></script>
 </body>
 </html>

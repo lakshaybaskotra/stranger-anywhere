@@ -47,12 +47,14 @@ try {
   ok('auto-expires if off never arrives', src.includes('_typingOff=setTimeout'));
   ok('clears on incoming message', /message:async d=>\{clearTimeout\(window\._typingOff\);\$\('typing'\)\.classList\.remove\('on'\)/.test(src));
   ok('sender clears instantly when input emptied', src.includes("if(!$('mInput').value.trim())"));
-  ok('queue: animated Two Dots + bouncing dots', src.includes('class="qdot"') && src.includes('class="qdots"') && src.includes('@keyframes qbob'));
-  ok('queue: Global pill with real online count', src.includes('Global · <span class="onlineN">'));
-  ok('queue: tappable prefs pill', src.includes('id="qPrefs"') && src.includes("$('qPrefs').onclick"));
-  ok('queue: drifting flags/stamps + progress pulse', src.includes('class="qbg"') && src.includes('qstamp') && src.includes('class="qprogress"') && src.includes('@keyframes qdrift'));
+  ok('queue: animated Two Dots', src.includes('class="qdot"') && src.includes('@keyframes qbob'));
+  ok('queue: clean — no pills/flags/stamps/position/note clutter',
+    !src.includes('class="qpills"') && !src.includes('class="qbg"') && !src.includes('qstamp') &&
+    !src.includes('id="qPos"') && !src.includes('id="qNote"') && !src.includes('Bring a friend online'));
   ok('queue: alive eyes/smile animation', src.includes('@keyframes qalive') && src.includes('class="qsmile"'));
-  ok('queue: position + elapsed + cancel present', src.includes('id="qPos"') && src.includes('id="qElapsed"') && src.includes('id="cancelQ"'));
+  ok('queue: title + elapsed timer + cancel + small invite only',
+    src.includes('data-t="queueTitle"') && src.includes('id="qElapsed"') &&
+    src.includes('id="cancelQ"') && src.includes('>Invite a friend</button>'));
 
   for (let i = 0; i < 120; i++) { try { const r = await fetch(BASE + '/api/stats'); if (r.ok) break; } catch {} await sleep(500); }
   const shell = await (await fetch(BASE + '/')).text();

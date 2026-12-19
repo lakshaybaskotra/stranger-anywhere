@@ -58,7 +58,7 @@ check('client: vibe labels localized (no hardcoded Any vibe)',
   !html.includes("v==='Any'?'Any vibe'") && html.includes('vibeLabel'));
 check('client: saved prefs validated on load',
   html.includes("if(!VIBES.includes(prefs.vibe))") && html.includes("includes(prefs.region)"));
-check('client: queue note shows active prefs', html.includes("const _ps=prefSummaryText()"));
+check('client: queue screen clean (no prefs pill/note clutter)', !html.includes('id="qPrefs"') && !html.includes('id="qNote"'));
 
 console.log(`\nprefs-test: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
