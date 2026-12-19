@@ -403,6 +403,14 @@ setInterval(() => {
   // in memory or sit in the queue matching real users with nobody.
   for (const c of [...clients.values()])
     if (!c.res && t - (c.lastSeen || 0) > IDLE_CLIENT_MS) dropClient(c);
+  // Connected-but-AFK queue ghosts expire (20 min), same as the Worker.
+  for (const id of [...queue]) {
+    const c = clients.get(id);
+    if (c && c.queueSince && t - c.queueSince > 20 * 60 * 1000) {
+      queue.splice(queue.indexOf(id), 1); c.state = 'idle'; c.queueSince = 0;
+      send(c, 'queue_expired', {});
+    }
+  }
   broadcastStats();
 }, 1000);
 
@@ -1172,6 +1180,7 @@ const RATE = {
   action:     { max: Number(process.env.AJNABI_RATE_ACTION || 600),    windowMs: 60000 },
   inviteFail: { max: Number(process.env.AJNABI_RATE_INVITE_FAIL || 15), windowMs: 600000 },
   stats:      { max: Number(process.env.AJNABI_RATE_STATS || 600),    windowMs: 60000 },
+  ice:        { max: Number(process.env.AJNABI_RATE_ICE || 20),       windowMs: 60000 },
 };
 const rateBuckets = new Map(); // `${kind}:${ip}` -> [timestamps]
 const RATE_BUCKETS_MAX = Number(process.env.AJNABI_RATE_BUCKETS_MAX || 10000);
@@ -1321,6 +1330,8 @@ const handler = async (req, res) => {
       return json(req, res, 200, { country: COUNTRY_REGION[raw] ? raw : 'XX' });
     }
     if (req.method === 'GET' && url.pathname === '/api/ice') {
+      // TURN credentials are served here: throttle unauthenticated minting.
+      if (rateLimited('ice', ip)) return json(req, res, 429, { error: 'rate_limited' }, { 'Retry-After': '60' });
       const iceServers = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }];
       let relay = false;
       if (process.env.TURN_URL && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
@@ -1375,7 +1386,7 @@ const handler = async (req, res) => {
         let client = typeof body.clientId === 'string' ? clients.get(body.clientId) : null;
         let resumed = false;
         if (client && client.tokenExpiresAt && client.tokenExpiresAt <= now()) client = null;
-        if (client && client.deviceHash && deviceHash !== client.deviceHash) client = null;
+        if (client && !(client.deviceHash && deviceHash === client.deviceHash)) client = null; // resume is device-bound; leaked id alone resumes nothing
         if (!client) {
           if (clients.size >= MAX_CLIENTS) return json(req, res, 503, { error: 'server_full' });
           client = { id: uid(), res: null, state: 'idle', roomId: null, queueSince: 0,

@@ -47,7 +47,8 @@ const MEDIA_GRANT_MS = 120000;
 const CALL_PROPOSAL_MS = 30000;
 const CALL_COOLDOWN_MS = 60000;
 const CALL_MAX_PROPOSALS = 5;
-const QUEUE_SWEEP_MS = 1500; // watchdog rematch: missed-match waiters recover in <=1.5s, not 5s
+const QUEUE_SWEEP_MS = 1500;
+const QUEUE_TTL_MS = 20 * 60 * 1000; // connected-but-AFK queue ghosts expire; client returns home with a notice // watchdog rematch: missed-match waiters recover in <=1.5s, not 5s
 const MEDIA_MAX_BYTES = 10 * 1024 * 1024; // 10 MB hard cap, chunked relay
 const MEDIA_CHUNK_B64 = 400000; // ~300 KB per chunk
 const MEDIA_MIMES = new Set(['image/jpeg','image/png','image/webp','image/gif',
@@ -217,7 +218,8 @@ export class Matchmaker {
     this.lastAlarmScanAt = 0;
     this.ipSessions = new Map(); // ip -> live session count (abuse cap)
     this.ipConns = new Map();    // ip -> live socket count incl. unjoined
-    this.presence = new Map();   // browser presence id -> expiry (in-memory only, never persisted)
+    this.presence = new Map();   // browser presence id -> {exp, ip} (in-memory only, never persisted)
+    this.presenceByIp = new Map(); // ip -> Set(tab): bounds fake-online inflation per IP
     this.socketPresence = new Map(); // clientId -> presence id, so queue+landing count once
     this.maxClients = Number(env.MAX_CLIENTS) || MAX_CLIENTS_DEFAULT;
     this.maxPerIp = Number(env.MAX_PER_IP) || MAX_PER_IP_DEFAULT;
@@ -272,7 +274,7 @@ export class Matchmaker {
     // Social handles + media filenames are private/ephemeral: never persist
     // them in DO storage, even though the live room state holds them.
     const json = JSON.stringify(this.state, (k, v) =>
-      k === 'social' ? {} : k === 'handle' ? undefined : k === 'name' && typeof v === 'string' ? 'file' : v);
+      k === 'social' ? {} : (k === 'handle' || k === 'deviceHash' || k === 'presenceId') ? undefined : k === 'name' && typeof v === 'string' ? 'file' : v);
     const CHUNK = 400000;
     const chunks = Math.max(1, Math.ceil(json.length / CHUNK));
     const entries = { 'state:meta': { chunks, at: now() } };
@@ -291,10 +293,17 @@ export class Matchmaker {
     // presence) over-counted whenever a stale heartbeat (45s, no leave
     // signal) or an extra tab lingered: 2 people showed as 3.
     const t = now();
-    for (const [id, exp] of this.presence) if (exp <= t) this.presence.delete(id);
+    for (const [id, rec] of this.presence) if (rec.exp <= t) this.dropPresence(id);
     const people = new Set(this.presence.keys());
     for (const id of this.sockets.keys()) people.add(this.socketPresence.get(id) || ('sock:' + id));
     return people.size;
+  }
+  dropPresence(tab) {
+    const rec = this.presence.get(tab);
+    if (!rec) return;
+    this.presence.delete(tab);
+    const set = this.presenceByIp.get(rec.ip);
+    if (set) { set.delete(tab); if (!set.size) this.presenceByIp.delete(rec.ip); }
   }
   partnerOf(c) {
     if (!c || !c.roomId) return null;
@@ -323,7 +332,7 @@ export class Matchmaker {
     }
   }
   rateLimited(kind, ip) {
-    const conf = { join: [Number(this.env.JOIN_PER_MIN) || 600, 60000], joinDevice: [30, 60000], action: [300, 60000], inviteFail: [15, 600000], typing: [180, 60000], message: [420, 60000], stats: [120, 60000], callSignal: [600, 60000] }[kind];
+    const conf = { join: [Number(this.env.JOIN_PER_MIN) || 600, 60000], joinDevice: [30, 60000], action: [300, 60000], inviteFail: [15, 600000], typing: [180, 60000], message: [420, 60000], stats: [120, 60000], callSignal: [600, 60000], ice: [20, 60000] }[kind];
     const key = kind + ':' + ip, t = now();
     const arr = (this.rateBuckets.get(key) || []).filter(x => t - x < conf[1]);
     if (arr.length >= conf[0]) { this.rateBuckets.set(key, arr); return true; }
@@ -356,6 +365,7 @@ export class Matchmaker {
       const att = ws.deserializeAttachment();
       if (att && !att.clientId && att.connectedAt) consider(att.connectedAt + 30000);
     }
+    for (const id of this.state.queue) { const c = this.client(id); if (c && c.queueSince) consider(c.queueSince + QUEUE_TTL_MS); }
     if (this.state.queue.length >= 2) consider(t + QUEUE_SWEEP_MS); // watchdog: eligible waiters must never spinner forever
     if (this.statsPending) consider(t + STATS_MIN_MS);
     if (this.dirty) consider(Math.max(this.saveDueAt, t + 250));
@@ -420,6 +430,15 @@ export class Matchmaker {
       const att = ws.deserializeAttachment();
       if (att && !att.clientId && att.connectedAt && att.connectedAt + 30000 <= t) {
         try { ws.close(4002, 'join_timeout'); } catch {}
+      }
+    }
+    for (const id of [...this.state.queue]) {
+      const c = this.client(id);
+      if (c && c.queueSince && t - c.queueSince > QUEUE_TTL_MS) {
+        mutated = true;
+        this.state.queue = this.state.queue.filter(x => x !== id);
+        c.state = 'idle'; c.queueSince = 0;
+        this.send(c, 'queue_expired', {});
       }
     }
     if (this.matchWaiting()) mutated = true;
@@ -1144,9 +1163,25 @@ export class Matchmaker {
       if (!UUID_RE.test(tab)) return Response.json({ error: 'bad_tab' }, { status: 400 });
       // Leave beacon on pagehide removes instantly; 25s expiry (10s poll)
       // is only the backstop for a killed tab that never got to say bye.
-      if (leave) this.presence.delete(tab);
-      else if (this.presence.size < 50000 || this.presence.has(tab)) this.presence.set(tab, now() + 25000);
+      // Per-IP cap (same as session cap): presence ids are unauthenticated,
+      // so without it one IP could mint fake "online" people unboundedly.
+      const pip = request.headers.get('x-msa-ip') || 'unknown';
+      if (leave) this.dropPresence(tab);
+      else if (this.presence.has(tab)) { const rec = this.presence.get(tab); rec.exp = now() + 25000; }
+      else if (this.presence.size < 50000 &&
+               (this.presenceByIp.get(pip)?.size || 0) < this.maxPerIp) {
+        this.presence.set(tab, { exp: now() + 25000, ip: pip });
+        if (!this.presenceByIp.has(pip)) this.presenceByIp.set(pip, new Set());
+        this.presenceByIp.get(pip).add(tab);
+      }
       return Response.json({ online: this.onlineCount(), inQueue: this.state.queue.length });
+    }
+    if (url.pathname === '/api/ice') {
+      // Internal rate check for the Worker's TURN-credential minting:
+      // unauthenticated + unthrottled would let anyone burn relay quota.
+      if (this.rateLimited('ice', request.headers.get('x-msa-ip') || 'unknown'))
+        return Response.json({ error: 'rate_limited' }, { status: 429 });
+      return Response.json({ ok: true });
     }
     if (url.pathname === '/api/stats') {
       if (this.rateLimited('stats', request.headers.get('x-msa-ip') || 'unknown'))
@@ -1203,10 +1238,15 @@ export class Matchmaker {
       // would need a captcha the user cannot see. Secret is a Worker
       // secret (never in code). Local dev without it skips verification.
       const devHashEarly = typeof msg.deviceHash === 'string' && HEX64_RE.test(msg.deviceHash) ? msg.deviceHash : null;
-      const blockKeyP = devHashEarly ? sha256hex(devHashEarly + ':block').then(h => h.slice(0, 32)) : Promise.resolve(null); // hash while siteverify runs
+      const blockKeyEarly = devHashEarly ? (await sha256hex(devHashEarly + ':block')).slice(0, 32) : null;
       const existingEarly = typeof msg.clientId === 'string' ? this.client(msg.clientId) : null;
+      // Resume (captcha-free) only for a session BOUND to this device:
+      // deviceHash in memory, or blockKey after a DO restart (deviceHash
+      // itself is never persisted). A leaked clientId alone resumes nothing.
+      const boundToDevice = c => !!(c && ((c.deviceHash && devHashEarly === c.deviceHash) ||
+        (c.blockKey && blockKeyEarly && blockKeyEarly === c.blockKey)));
       const isResume = !!(existingEarly && !(existingEarly.tokenExpiresAt && existingEarly.tokenExpiresAt <= now())
-        && !(existingEarly.deviceHash && devHashEarly !== existingEarly.deviceHash));
+        && boundToDevice(existingEarly));
       if (this.env.TURNSTILE_SECRET && !isResume) {
         const token = typeof msg.turnstileToken === 'string' ? msg.turnstileToken : '';
         if (!token) return ack({ ok: false, error: 'turnstile_required' });
@@ -1237,7 +1277,7 @@ export class Matchmaker {
       // device id are never stored.
       const deviceHash = typeof msg.deviceHash === 'string' && HEX64_RE.test(msg.deviceHash)
         ? msg.deviceHash : null;
-      const blockKey = await blockKeyP;
+      const blockKey = blockKeyEarly;
       const blockedKeys = Array.isArray(msg.blockedKeys)
         ? [...new Set(msg.blockedKeys.slice(0, 200).filter(k => typeof k === 'string' && BLOCKKEY_RE.test(k)))]
         : [];
@@ -1245,9 +1285,9 @@ export class Matchmaker {
       let resumed = false;
       if (c && c.tokenExpiresAt && c.tokenExpiresAt <= now()) { this.dropClient(c); c = null; }
       // Session is bound to its device: a leaked clientId presented from a
-      // different device does not resume the session (fresh one instead,
-      // owner's session untouched).
-      if (c && c.deviceHash && deviceHash !== c.deviceHash) c = null;
+      // different (or no) device does not resume the session (fresh one
+      // instead, owner's session untouched).
+      if (c && !boundToDevice(c)) c = null;
       if (!c) {
         if (Object.keys(this.state.clients).length >= this.maxClients)
           return ack({ ok: false, error: 'server_full', retryAfterMs: 30000 });
@@ -1328,14 +1368,19 @@ export class Matchmaker {
       att.ip = null;
       try { ws.serializeAttachment(att); } catch {} // close+error must not double-count
     }
+    // Per-IP session count is released exactly once per counted socket,
+    // even if the session was already dropped/renamed (else the count
+    // leaks and the IP's session cap shrinks until DO eviction).
+    if (att.countedIp) {
+      const n = (this.ipSessions.get(att.countedIp) || 1) - 1;
+      if (n <= 0) this.ipSessions.delete(att.countedIp); else this.ipSessions.set(att.countedIp, n);
+      att.countedIp = null;
+      try { ws.serializeAttachment(att); } catch {}
+    }
     const c = att.clientId ? this.client(att.clientId) : null;
     if (!c) return;
     if (this.sockets.get(c.id) !== ws) return; // stale socket; live one remains
     this.sockets.delete(c.id); this.socketPresence.delete(c.id);
-    if (att.countedIp) {
-      const n = (this.ipSessions.get(att.countedIp) || 1) - 1;
-      if (n <= 0) this.ipSessions.delete(att.countedIp); else this.ipSessions.set(att.countedIp, n);
-    }
     c.lastSeen = now();
     c.disconnectedAt = now(); // grace window; alarm drops the session after it
     this.clearCallFor(c, true);
@@ -1420,6 +1465,19 @@ export default {
         { headers: securityHeaders(API_CSP, { 'Cache-Control': 'no-store' }) });
     }
     if (url.pathname === '/api/ice') {
+      const origin = request.headers.get('Origin');
+      if (origin) {
+        let oh = null; try { oh = new URL(origin).host.toLowerCase(); } catch {}
+        if (!oh || oh !== url.host.toLowerCase())
+          return Response.json({ error: 'bad_origin' }, { status: 403, headers: securityHeaders(API_CSP) });
+      }
+      if (env.MATCHMAKER) {
+        const stub = env.MATCHMAKER.get(env.MATCHMAKER.idFromName('global-apac'), { locationHint: 'apac' });
+        const chk = await stub.fetch(new Request('http://do/api/ice',
+          { headers: { 'x-msa-ip': request.headers.get('CF-Connecting-IP') || 'unknown' } }));
+        if (chk.status === 429)
+          return Response.json({ error: 'rate_limited' }, { status: 429, headers: securityHeaders(API_CSP) });
+      }
       // ICE servers for voice/video calls. STUN is free/unlimited. TURN
       // relay (needed on strict mobile NATs where direct P2P cannot pass)
       // activates only when the owner sets TURN_KEY_ID + TURN_KEY_API_TOKEN

@@ -13,8 +13,10 @@ const post = (path, body, headers) => fetch(BASE + path, { method: 'POST',
   headers: { 'Content-Type': 'application/json', ...(headers || {}) },
   body: typeof body === 'string' ? body : JSON.stringify(body) });
 
+let joinSeq = 0;
 async function joinClient() {
-  const r = await post('/api/join', { ageConfirmed: true, rulesAccepted: true, prefs: {} });
+  const deviceHash = (++joinSeq).toString(16).padStart(2, '0').repeat(32);
+  const r = await post('/api/join', { ageConfirmed: true, rulesAccepted: true, prefs: {}, deviceHash });
   const j = await r.json();
   const res = await fetch(`${BASE}/api/events?ticket=${j.sseTicket}`);
   const events = []; const waiters = [];
@@ -27,7 +29,7 @@ async function joinClient() {
         if (ev && da) { const e = { type: ev[1], data: JSON.parse(da[1]) }; events.push(e);
           waiters.splice(0).forEach(w => w(e)); } } } } catch {}
   })();
-  return { id: j.clientId, ticket: j.sseTicket, events,
+  return { id: j.clientId, ticket: j.sseTicket, deviceHash, events,
     act: async (type, extra = {}) => (await post('/api/action', { clientId: j.clientId, type, ...extra })).json(),
     waitFor: (type, ms = 4000) => new Promise((res2, rej) => {
       const hit = events.find(e => e.type === type); if (hit) return res2(hit.data);
@@ -56,7 +58,7 @@ async function joinClient() {
       csp.includes("frame-ancestors 'none'") && home.headers.get('x-frame-options') === 'DENY');
     check('nosniff', home.headers.get('x-content-type-options') === 'nosniff');
     check('Referrer-Policy no-referrer (invite code in URL)', home.headers.get('referrer-policy') === 'no-referrer');
-    check('Permissions-Policy present', (home.headers.get('permissions-policy') || '').includes('camera=()'));
+    check('Permissions-Policy present', (home.headers.get('permissions-policy') || '').includes('camera=(self)'));
     check('no inline event handlers in page (CSP-safe)', !/ on(click|load|error|submit|change|input)=/.test(html));
     const head = await fetch(BASE + '/', { method: 'HEAD' });
     check('HEAD / works (200, headers)', head.status === 200 && !!head.headers.get('content-security-policy'));
@@ -94,11 +96,13 @@ async function joinClient() {
     await a.act('queue', { prefs: {} }); await b.act('queue', { prefs: {} });
     await a.waitFor('matched'); await b.waitFor('matched');
     const payload = '<img src=x onerror=alert(1)><script>alert(2)</script>';
-    await a.act('message', { text: payload });
+    const plain = await a.act('message', { text: payload });
+    check('plaintext (XSS payload) refused: E2EE only', plain.ok === false && plain.error === 'e2ee_required', JSON.stringify(plain));
+    await a.act('message', { enc: { iv: 'AAAAAAAAAAAAAAAA', ct: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' } });
     const got = await b.waitFor('message');
-    check('XSS payload delivered verbatim as text (client textContent renders inert)', got.text === payload);
+    check('ciphertext relayed opaque (no payload text on wire)', !!got.enc && !JSON.stringify(got).includes('onerror'));
     const src = require('fs').readFileSync(__dirname + '/public/index.html', 'utf8');
-    check('client renders messages via textContent', src.includes('d.textContent=text'));
+    check('client renders messages via textContent', src.includes('createTextNode(text)'));
     check('history/social renders escape via esc()', src.includes('esc(c.id)') && src.includes('esc(d.platform)'));
 
     console.log('— SSE ticket flow (clientId never in URL) —');
@@ -113,7 +117,7 @@ async function joinClient() {
     await sleep(1700); // ticket TTL is 1500ms in this suite
     const expiredTicket = await fetch(`${BASE}/api/events?ticket=${expJoin.sseTicket}`);
     check('expired SSE ticket -> 401', expiredTicket.status === 401, String(expiredTicket.status));
-    const resume = await (await post('/api/join', { clientId: a.id, ageConfirmed: true, rulesAccepted: true, prefs: {} })).json();
+    const resume = await (await post('/api/join', { clientId: a.id, ageConfirmed: true, rulesAccepted: true, prefs: {}, deviceHash: a.deviceHash })).json();
     const freshStream = await fetch(`${BASE}/api/events?ticket=${resume.sseTicket}`);
     check('resume-join rotates clientId, fresh ticket reconnects session (200)',
       resume.resumed === true && resume.clientId !== a.id && freshStream.status === 200, String(freshStream.status));

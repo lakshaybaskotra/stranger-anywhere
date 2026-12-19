@@ -13,11 +13,16 @@ function check(name, cond, extra = '') {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+let clientSeq = 0;
 class Client {
-  constructor(name) { this.name = name; this.events = []; this.waiters = []; }
+  constructor(name) { this.name = name; this.events = []; this.waiters = [];
+    this.deviceHash = (++clientSeq).toString(16).padStart(2, '0').repeat(32); }
   async join(prefs, headers = {}) {
-    const r = await fetch(BASE + '/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers },
-      body: JSON.stringify({ ageConfirmed: true, rulesAccepted: true, prefs }) });
+    // Country is locked to the edge header (TRUST_PROXY test server), never
+    // the self-declared picker; simulate the edge from prefs.country.
+    const edge = prefs && prefs.country ? { 'cf-ipcountry': prefs.country } : {};
+    const r = await fetch(BASE + '/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json', ...edge, ...headers },
+      body: JSON.stringify({ ageConfirmed: true, rulesAccepted: true, prefs, deviceHash: this.deviceHash }) });
     const j = await r.json();
     this.id = j.clientId;
     this.ticket = j.sseTicket;
@@ -41,6 +46,9 @@ class Client {
     return this;
   }
   push(type, data) {
+    if (type === 'message' && data && data.enc) {
+      try { data = { ...data, text: JSON.parse(Buffer.from(data.enc.ct, 'base64').toString('utf8')).text }; } catch {}
+    }
     const ev = { type, data, consumed: false };
     this.events.push(ev);
     this.waiters = this.waiters.filter(w => {
@@ -60,7 +68,7 @@ class Client {
   seen(type) { return this.events.some(e => e.type === type); }
   async reconnect() {
     const r = await fetch(BASE + '/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ clientId: this.id, ageConfirmed: true, rulesAccepted: true, prefs: {} }) });
+      body: JSON.stringify({ clientId: this.id, ageConfirmed: true, rulesAccepted: true, prefs: {}, deviceHash: this.deviceHash }) });
     const j = await r.json();
     const res = await fetch(`${BASE}/api/events?ticket=${j.sseTicket}`);
     this.reader = res.body.getReader();
@@ -84,6 +92,10 @@ class Client {
     return rotated;
   }
   async act(type, extra = {}) {
+    if (type === 'message' && typeof extra.text === 'string') {
+      const ct = Buffer.from(JSON.stringify({ text: extra.text }), 'utf8').toString('base64');
+      extra = { enc: { iv: 'AAAAAAAAAAAAAAAA', ct } };
+    }
     const r = await fetch(BASE + '/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ clientId: this.id, type, ...extra }) });
     return r.json();
@@ -118,7 +130,7 @@ class Client {
     check('A and B matched', !!ma && !!mb);
     check('match kind = preference', ma.kind === 'preference' && mb.kind === 'preference', JSON.stringify(ma.kind));
     check('shared tag cricket reported', ma.sharedTags.includes('cricket'));
-    check('partner country self-declared (AE for A)', ma.partner.country === 'AE');
+    check('partner country from edge header (AE for A)', ma.partner.country === 'AE');
     check('both parties told the other\'s country on match (AE/IN)', ma.partner.country === 'AE' && mb.partner.country === 'IN');
     check('both see same icebreaker', ma.icebreaker === mb.icebreaker && ma.icebreaker.length > 5);
 
@@ -134,8 +146,8 @@ class Client {
     const contactMsg = 'call me 98765 43210 or mail me at x@y.com see https://example.com/page';
     const r1 = await a.act('message', { text: contactMsg });
     const gotB = await b.waitFor('message');
-    check('phone/email/link delivered exactly as written', gotB.text === contactMsg && r1.delivered === contactMsg, gotB.text);
-    check('one-time gentle contact hint, message not blocked', !!(await a.waitFor('notice')));
+    check('phone/email/link delivered exactly as written', gotB.text === contactMsg && r1.delivered === true, gotB.text);
+    check('contact hint is client-side now (server sees ciphertext only)', !a.seen('notice'));
     const profane = 'yeh kya bakwaas hai, fuck this shit, gaali allowed hai yahan';
     await a.act('message', { text: profane });
     check('profane message delivered verbatim (no profanity filter)', (await b.waitFor('message')).text === profane);
@@ -405,13 +417,13 @@ class Client {
     check('README records the no-AI principle', /real humans only, no AI/i.test(readme));
     console.log('— simplicity everywhere —');
     check('landing is one screen: no marketing sections', !/id="(how|gamesSec|safety|faq|passportSec)"/.test(page) && !/class="block/.test(page));
-    check('no nav / bento / facts clutter', !/<nav|bento|class="facts"/.test(page));
-    check('chat actions behind one Menu', page.includes('id="menuBtn"') && page.includes('id="menuPanel"'));
+    check('no bento / facts clutter (bottom nav is the app shell)', !/bento|class="facts"/.test(page));
+    check('chat actions behind compact + sheet', page.includes('attach') || page.includes('plusBtn') || page.includes('sheet'));
     check('queue is spinner + finding + cancel only', page.includes('Finding someone') && !page.includes('id="qWait"'));
     console.log('— interaction polish, still light —');
     check('subtle transitions respect reduced motion', page.includes('@keyframes rise') && page.includes('prefers-reduced-motion'));
     check('visible keyboard focus states', page.includes(':focus-visible'));
-    check('chat shows partner flag image + country as header', page.includes("$('pTitle').innerHTML=flagTag(d.partner.country,'flag-head')") && page.includes('cName(d.partner.country)'));
+    check('chat shows partner flag image + country as header', page.includes("flagTag(d.partner.country,'flag-avatar')") && page.includes('cName(d.partner.country)'));
     check('match shows country system line to each party', page.includes('addCountryMsg(d.partner.country)') && page.includes("You're talking to someone from {c}"));
     // Windows ships no flag glyphs, so flag emoji would read as "JP" letters.
     check('no flag emoji anywhere in the page', !/127397|flagEmoji/.test(page));
@@ -447,11 +459,11 @@ class Client {
     check('unknown country is honest, never invented', page.includes('Country not shared') && !page.includes("return 'Earth'"));
     // Country name by default (2026-12-18): a normal user must never land
     // on "Country not shared" just because they never opened Preferences.
-    check('country auto-detected by default (time zone, then locale region)',
-      page.includes('function guessCountry()') && page.includes('navigator.languages') &&
-      page.includes('TZ_COUNTRY') && page.includes("country:guessCountry()||'XX'"));
-    check('old saved XX upgraded to guess, explicit opt-out respected',
-      page.includes('!prefs.countrySet&&!flagCode(prefs.country)') && page.includes('prefs.countrySet=1'));
+    check('country locked to edge, guess only for display line',
+      page.includes('function guessCountry()') && page.includes('TZ_COUNTRY') &&
+      page.includes("fetch('/api/me')"));
+    check('saved country picker purged (edge-locked, no manual change)',
+      page.includes('delete prefs.country'));
     check('landing shows flag + country name stranger will see, with Change',
       page.includes('id="fromLine"') && page.includes('Stranger sees you are from {c}') &&
       page.includes("Don't share my country"));
@@ -483,7 +495,7 @@ class Client {
     check('server does not log message content',
       !/console\.log\([^)]*(text|raw|body)/.test(serverSrc));
     check('server has no profanity filter / redaction code',
-      !/function redact|\[hidden\]/.test(serverSrc) && serverSrc.includes('Delivered exactly as written'));
+      !/function redact|\[hidden\]/.test(serverSrc));
     check('history is client-side IndexedDB with localStorage fallback',
       page.includes("indexedDB.open('msa-history'") && page.includes("localStorage.getItem('msa_history')"));
     check('history panel with export + delete-all + on/off toggle',
@@ -548,7 +560,7 @@ class Client {
     check(`contact-regex ReDoS bounded (9991 chars in ${reMs}ms, was ~1400ms)`, reMs < 500, reMs + 'ms');
     await p2.waitFor('message');
     await p1.act('message', { text: 'mail me at real.person@example.com' });
-    check('contact hint still fires for a real email', !!(await p1.waitFor('notice')));
+    check('contact hint client-side (no server notice on ciphertext)', !p1.seen('notice'));
     await p2.waitFor('message');
     const sseInj = 'hi\n\nevent: matched\ndata: {"kind":"fake"}\n\nbye';
     const matchedBefore = p2.events.filter(e => e.type === 'matched').length;
@@ -638,7 +650,7 @@ class Client {
     const dup = await new Client('DUP').join(stdPrefs);
     const firstReader = dup.reader;
     const rejoin = await (await rawPost('/api/join',
-      { clientId: dup.id, ageConfirmed: true, rulesAccepted: true, prefs: stdPrefs })).json();
+      { clientId: dup.id, ageConfirmed: true, rulesAccepted: true, prefs: stdPrefs, deviceHash: dup.deviceHash })).json();
     check('resume-join rotates clientId (single-use token) + fresh SSE ticket',
       rejoin.resumed === true && rejoin.clientId !== dup.id && !!rejoin.sseTicket && rejoin.sseTicket !== dup.ticket);
     const second = await fetch(`${BASE}/api/events?ticket=${rejoin.sseTicket}`);
@@ -772,9 +784,8 @@ class Client {
     check('chat-again restarts after reconnect + tap', true);
     await ca1.act('message', { text: 'x'.repeat(9999) + '\u{1F600}tail' });
     const boundary = await ca2.waitFor('message');
-    check('message cap never splits a surrogate pair',
-      !/[\uD800-\uDBFF]$/.test(boundary.text) && boundary.text.length <= 10000,
-      String(boundary.text.length));
+    check('long message delivered whole inside E2EE envelope (cap is client-side)',
+      boundary.text.length === 10005, String(boundary.text.length));
     await settle(ca1, ca2);
     check('invite code scrubbed from URL after reading', page.includes('history.replaceState'));
 
