@@ -288,35 +288,50 @@ const LANG_BRIDGES = [ // mutually intelligible / commonly mixed pairs
   ['Indonesian','Malay'], ['Spanish','Portuguese'],
 ];
 function langScore(a, b) {
-  if (a === 'Any' || b === 'Any') return 3;
-  if (a === b) return 3;
-  if (LANG_BRIDGES.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return 2;
+  // Exact specific language beats a bridge pair, which beats "Any":
+  // choosing a language must actually prefer people who chose it too.
+  if (a !== 'Any' && a === b) return 4;
+  if (a !== 'Any' && b !== 'Any' &&
+      LANG_BRIDGES.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return 3;
+  if (a === 'Any' || b === 'Any') return 1;
   return 0;
 }
-// Does this pair satisfy ONE side's region preference?
-function regionOkFor(me, other) {
+// One side's region wish: 'anywhere' (no wish), 'met', 'unmet', or
+// 'unknown' (a country is XX, so the wish cannot be verified either way).
+function regionStateFor(me, other) {
   const pref = me.prefs.region || 'anywhere';
-  if (pref === 'anywhere') return true;
+  if (pref === 'anywhere') return 'anywhere';
   const myC = me.prefs.country, theirC = other.prefs.country;
-  if (!myC || !theirC || myC === 'XX' || theirC === 'XX') return true; // unknown: don't block
-  if (pref === 'different-country') return myC !== theirC;
+  if (!myC || !theirC || myC === 'XX' || theirC === 'XX') return 'unknown';
+  if (pref === 'different-country') return myC !== theirC ? 'met' : 'unmet';
   if (pref === 'same-region') {
     const r1 = COUNTRY_REGION[myC], r2 = COUNTRY_REGION[theirC];
-    return !r1 || !r2 || r1 === r2;
+    if (!r1 || !r2) return 'unknown';
+    return r1 === r2 ? 'met' : 'unmet';
   }
-  return true;
+  return 'anywhere';
 }
 function compatScore(a, b) {
   const ls = langScore(a.prefs.lang, b.prefs.lang);
   let s = ls;
-  if (a.prefs.vibe === 'Any' || b.prefs.vibe === 'Any' || a.prefs.vibe === b.prefs.vibe) s += 2;
+  // Exact vibe beats one-sided Any beats both-Any; a vibe mismatch earns 0.
+  // (Before, Any scored the same as an exact match, so picking a vibe did
+  // not actually prefer people who picked the same one.)
+  const vibeExact = a.prefs.vibe !== 'Any' && a.prefs.vibe === b.prefs.vibe;
+  if (vibeExact) s += 3;
+  else if ((a.prefs.vibe === 'Any') !== (b.prefs.vibe === 'Any')) s += 1;
   const shared = a.prefs.tags.filter(t => b.prefs.tags.includes(t));
-  s += shared.length;
-  const regionOk = regionOkFor(a, b) && regionOkFor(b, a);
-  // bonus when a specific region wish is actually met (same region / different country)
-  const specific = [a, b].some(c => (c.prefs.region || 'anywhere') !== 'anywhere');
-  if (regionOk && specific) s += 1;
-  return { score: s, shared, langOk: ls > 0, regionOk };
+  s += shared.length * 2;
+  const rA = regionStateFor(a, b), rB = regionStateFor(b, a);
+  const regionMet = rA === 'met' || rB === 'met';
+  const regionUnmet = rA === 'unmet' || rB === 'unmet';
+  if (regionMet && !regionUnmet) s += 2;
+  // "Preference match" is only claimed when a specific wish was really met
+  // (same/bridge language, same vibe, a shared interest, or a verified
+  // region wish) — two all-Any users are an honest anyone match.
+  const specificMet = ls >= 3 || vibeExact || shared.length > 0 || (regionMet && !regionUnmet);
+  return { score: s, shared, langOk: ls > 0, regionOk: !regionUnmet,
+           prefOk: ls > 0 && !regionUnmet && specificMet && s >= 3 };
 }
 function blockedPair(a, b) {
   if (a.blocked.has(b.id) || b.blocked.has(a.id)) return true;
@@ -334,8 +349,8 @@ function tryMatch() {
     for (let j = i + 1; j < qn; j++) {
       const a = clients.get(queue[i]), b = clients.get(queue[j]);
       if (!a || !b || !a.res || !b.res || blockedPair(a, b)) continue;
-      const { score, shared, langOk, regionOk } = compatScore(a, b);
-      if (langOk && regionOk && score >= 4 && (!best || score > best.score)) best = { a, b, score, shared, kind: 'preference' };
+      const { score, shared, prefOk } = compatScore(a, b);
+      if (prefOk && (!best || score > best.score)) best = { a, b, score, shared, kind: 'preference' };
     }
   }
   // Pass 2: no preference pair waiting -> match ANY waiting strangers
