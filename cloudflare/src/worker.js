@@ -1311,9 +1311,9 @@ function securityHeaders(csp, extra) {
 
 const SAFETY_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Safety &amp; grievance — Stranger Anywhere</title>
+<title>Safety — Stranger Anywhere</title>
 <style>body{font-family:system-ui,sans-serif;background:#faf7f1;color:#1d1a16;max-width:42rem;margin:0 auto;padding:2rem 1.25rem;line-height:1.55}h1{font-size:1.6rem}.box{background:#fff;border:1px solid #e5ddd0;border-radius:12px;padding:1rem 1.25rem;margin:1rem 0}a{color:#b23c10}</style></head>
-<body><h1>Safety &amp; grievance</h1>
+<body><h1>Safety</h1>
 <p>Stranger Anywhere is 18+ only. Adults may speak freely, including strong
 language. Hard lines: no minors, nothing illegal, no threats of violence,
 no doxxing other people.</p>
@@ -1332,11 +1332,6 @@ they can act, we cannot see your chat content:</p>
 <p>Chats are never stored on our server, so we cannot review or retrieve
 what was said. Block ends the chat and that person will not be matched
 with you again on this device.</p></div>
-<div class="box"><h2>Grievance contact</h2>
-<p><b>[OWNER TO FILL: grievance email]</b> — Lakshay, replace this line with
-a monitored email address before marketing the site.</p>
-<p>We aim to acknowledge grievances within 24 hours and resolve them
-within 15 days (India IT Rules 2021 timelines).</p></div>
 <p><a href="/">Back to Stranger Anywhere</a></p>
 </body></html>`;
 
