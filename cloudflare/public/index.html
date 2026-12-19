@@ -16,11 +16,11 @@
 <meta property="og:image" content="https://stranger-anywhere.anywhere-chat.workers.dev/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://stranger-anywhere.anywhere-chat.workers.dev/og.png">
-<link rel="stylesheet" href="/app-1140deb707.css">
+<link rel="stylesheet" href="/app-36d1914956.css">
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
-<body>
+<body data-screen="home">
 <a class="skip-link" href="#s-home">Skip to start</a>
 <header><div class="hwrap">
 <a class="logo" href="#" id="logoHome">
@@ -39,7 +39,6 @@
 <div class="card startcard">
 <div class="invite-banner" id="invBanner" data-t="inviteBanner"></div>
 <div class="notice" id="notice" tabindex="-1" hidden><p id="noticeText" role="alert"></p><button id="noticeClose" type="button">×</button></div>
-<div class="trust" aria-label="Why people trust it"><span>🔒 End-to-end encrypted</span><span>No sign-up</span><span>Chats auto-delete</span><span>Real people only</span></div>
 <button class="btn cta" id="startBtn" data-t="start" disabled></button>
 <p class="gateline" data-t="gate"></p>
 <div id="turnstileBox"></div><p id="tsStatus" role="status">Loading human check…</p>
@@ -50,6 +49,7 @@
 <button id="histToggle" type="button"></button>
 <button id="shareBtn" type="button">Share</button>
 </div>
+<p class="note" id="prefSummary" hidden></p>
 <div class="panel" id="prPanel">
 <div class="grid2">
 <div><label class="label" for="langSel" data-t="language"></label><select id="langSel"></select></div>
@@ -59,6 +59,7 @@
 <div class="label" data-t="interests"></div><div class="chips" id="tagChips"></div>
 <div class="tagrow"><input type="text" id="customTag" name="custom-tag" maxlength="24" autocomplete="off" aria-label="Add your own interest tag"><button id="addTag" type="button" data-t="add"></button></div>
 <p class="note" data-t="prefNote"></p>
+<button class="ghost" id="prefReset" type="button"></button>
 </div>
 <div class="panel" id="histPanel">
 <div class="histlist" id="histList"></div>
@@ -169,6 +170,6 @@
 <h3 id="cfTitle"></h3><p id="cfText"></p>
 <div class="row"><button class="ghost" id="cfNo" data-t="cancel"></button><button class="btn cta" id="cfYes"></button></div>
 </div></div>
-<script src="/app-1b0ff34ce1.js" defer></script>
+<script src="/app-d783e5f653.js" defer></script>
 </body>
 </html>

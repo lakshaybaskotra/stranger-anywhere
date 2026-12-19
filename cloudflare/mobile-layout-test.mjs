@@ -23,5 +23,11 @@ t('video call full-screen stage', s.includes('body.videocall .vstage.on{position
 t('video PiP corner + controls overlay bottom', s.includes('body.videocall .vstage video.local') && s.includes('body.videocall #cPrompt{position:fixed'));
 t('video chat toggle shrinks stage', s.includes('toggleVideoChat') && s.includes('body.videocall-chat .vstage.on'));
 t('video class cleared on end', s.includes("classList.remove('videocall','videocall-chat')"));
+t('home is 100dvh flex column (no dead gap below nav)', s.includes('body[data-screen="home"]{height:100dvh;display:flex;flex-direction:column;overflow:hidden}'));
+t('home card fills to above nav, panels scroll inside', /body\[data-screen="home"\] \.hero\{height:calc\(100% - 6px\)[^}]*overflow-y:auto/.test(s));
+t('home main clears nav with safe-area', s.includes('body[data-screen="home"] main{flex:1;min-height:0;width:100%;padding-bottom:calc(94px + env(safe-area-inset-bottom))}'));
+t('legal anchored at card bottom', s.includes('body[data-screen="home"] .legal{margin-top:auto'));
+t('home screen set before JS (no layout flash)', s.includes('<body data-screen="home">'));
+t('Start disabled until human check (unchanged)', s.includes('id="startBtn" data-t="start" disabled'));
 console.log(`mobile-layout ${n - fail}/${n}`);
 process.exit(fail ? 1 : 0);

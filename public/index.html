@@ -456,12 +456,26 @@ body.videocall .bottomnav{display:none}
 body.videocall-chat .vstage.on{inset:0 0 auto 0;height:44dvh}
 body.videocall-chat #cPrompt{bottom:auto;top:calc(44dvh + 8px)}
 @media(max-width:560px){body.videocall .vstage video.local{width:88px}body.videocall #cPrompt{gap:7px;padding:8px}body.videocall #cPrompt button{padding:10px 12px;font-size:13px}}
+/* Mobile home fill 2026-12-19: card ended mid-screen, fixed nav floated
+   over it and main's 124px bottom padding left a dead gap below the nav
+   (Lakshay screenshot), legal links hidden behind the nav. Home is now a
+   true 100dvh column: header pinned, card fills down to just above the
+   nav (safe-area aware), content distributed, legal anchored at card
+   bottom, panels scroll inside the card on short screens. */
+body[data-screen="home"]{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body[data-screen="home"] header{flex:none}
+body[data-screen="home"] main{flex:1;min-height:0;width:100%;padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+body[data-screen="home"] #s-home{height:100%}
+body[data-screen="home"] .hero{height:calc(100% - 6px);margin-top:6px;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+body[data-screen="home"] .hero>div{display:flex;flex-direction:column;min-height:100%}
+body[data-screen="home"] .startcard{margin-top:auto}
+body[data-screen="home"] .legal{margin-top:auto;padding-top:14px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
 </style>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
-<body>
+<body data-screen="home">
 <a class="skip-link" href="#s-home">Skip to start</a>
 <header><div class="hwrap">
 <a class="logo" href="#" id="logoHome">
@@ -490,6 +504,7 @@ body.videocall-chat #cPrompt{bottom:auto;top:calc(44dvh + 8px)}
 <button id="histToggle" type="button"></button>
 <button id="shareBtn" type="button">Share</button>
 </div>
+<p class="note" id="prefSummary" hidden></p>
 <div class="panel" id="prPanel">
 <div class="grid2">
 <div><label class="label" for="langSel" data-t="language"></label><select id="langSel"></select></div>
@@ -499,6 +514,7 @@ body.videocall-chat #cPrompt{bottom:auto;top:calc(44dvh + 8px)}
 <div class="label" data-t="interests"></div><div class="chips" id="tagChips"></div>
 <div class="tagrow"><input type="text" id="customTag" name="custom-tag" maxlength="24" autocomplete="off" aria-label="Add your own interest tag"><button id="addTag" type="button" data-t="add"></button></div>
 <p class="note" data-t="prefNote"></p>
+<button class="ghost" id="prefReset" type="button"></button>
 </div>
 <div class="panel" id="histPanel">
 <div class="histlist" id="histList"></div>
@@ -641,6 +657,24 @@ const CHAT_LANGS=['Any','English','Hindi','Hinglish','Spanish','Portuguese','Fre
 const UI_TO_CHAT={en:'English',hi:'Hindi',hinglish:'Hinglish',es:'Spanish',pt:'Portuguese',fr:'French',ar:'Arabic',tr:'Turkish',ru:'Russian',id:'Indonesian',ms:'Malay',zh:'Chinese',bn:'Bengali',ur:'Urdu'};
 const VIBES=['Any','Casual','Deep talk','Funny','Advice','Language practice'];
 const TAGS=['music','movies','travel','food','gaming','books','fitness','tech','memes','football','cricket','poetry'];
+/* [anyLang, anyVibe, reset, Casual, Deep talk, Funny, Advice, Language practice] */
+const PREF_STR={
+en:['Any language','Any vibe','Reset preferences','Casual','Deep talk','Funny','Advice','Language practice'],
+hi:['कोई भी भाषा','कोई भी मूड','पसंद रीसेट करें','हल्की-फुल्की','गहरी बात','मज़ेदार','सलाह','भाषा अभ्यास'],
+hinglish:['Koi bhi language','Koi bhi vibe','Preferences reset karo','Casual','Deep talk','Funny','Advice','Language practice'],
+es:['Cualquier idioma','Cualquier ambiente','Restablecer','Casual','Conversación profunda','Divertido','Consejos','Práctica de idioma'],
+pt:['Qualquer idioma','Qualquer clima','Redefinir','Casual','Conversa profunda','Engraçado','Conselhos','Prática de idioma'],
+fr:['Toute langue','Toute ambiance','Réinitialiser','Décontracté','Discussion profonde','Drôle','Conseils','Pratique de langue'],
+ar:['أي لغة','أي أجواء','إعادة تعيين','عادي','حديث عميق','مرح','نصيحة','ممارسة لغة'],
+tr:['Herhangi bir dil','Herhangi bir hava','Sıfırla','Rahat','Derin sohbet','Eğlenceli','Tavsiye','Dil pratiği'],
+ru:['Любой язык','Любая атмосфера','Сбросить','Лёгкое общение','Глубокий разговор','Весёлое','Совет','Практика языка'],
+id:['Bahasa apa pun','Suasana apa pun','Atur ulang','Santai','Obrolan mendalam','Lucu','Saran','Latihan bahasa'],
+ms:['Bahasa apa sahaja','Suasana apa sahaja','Tetapkan semula','Santai','Perbualan mendalam','Lucu','Nasihat','Latihan bahasa'],
+zh:['任何语言','任何氛围','重置偏好','轻松聊天','深度交谈','搞笑','建议','语言练习'],
+bn:['যেকোনো ভাষা','যেকোনো মুড','পছন্দ রিসেট করুন','হালকা আড্ডা','গভীর কথা','মজার','পরামর্শ','ভাষা অনুশীলন'],
+ur:['کوئی بھی زبان','کوئی بھی موڈ','ترجیحات ری سیٹ کریں','ہلکی پھلکی','گہری بات','مزاحیہ','مشورہ','زبان کی مشق']};
+const ps2=()=>PREF_STR[uiLang]||PREF_STR.en;
+const vibeLabel=v=>v==='Any'?ps2()[1]:ps2()[3+VIBES.indexOf(v)-1]||v;
 const REGIONS={
 'South Asia':'AF BD BT IN MV NP PK LK',
 'Southeast Asia':'BN KH ID LA MM MY PH SG TH TL VN',
@@ -776,13 +810,15 @@ const code=flagCode(myCountry);
 el.innerHTML=code?flagTag(code,'flag-inline')+'<span>'+esc(cs()[1].replace('{c}',''))+'<b>'+esc(cName(code))+'</b></span>'
 :'<span>'+esc('Country not shared')+'</span>'}
 fetch('/api/me').then(r=>r.json()).then(d=>{myCountry=d.country||'XX';renderFromLine()}).catch(()=>{})
+const defaultPrefs=()=>({lang:UI_TO_CHAT[uiLang]||'Any',vibe:'Any',tags:[],region:'anywhere'});
 const saved=safeParse(localStorage.getItem('ajnabi_prefs'),null);
-const prefs=saved||{lang:UI_TO_CHAT[uiLang]||'Any',vibe:'Any',tags:[],region:'anywhere'};
+const prefs=saved||defaultPrefs();
 delete prefs.country;delete prefs.countrySet;
-if(!CHAT_LANGS.includes(prefs.lang))prefs.lang='Any';
-if(!Array.isArray(prefs.tags))prefs.tags=[];
-if(!prefs.region)prefs.region='anywhere';
-const savePrefs=()=>localStorage.setItem('ajnabi_prefs',JSON.stringify(prefs));
+if(!CHAT_LANGS.includes(prefs.lang))prefs.lang=defaultPrefs().lang;
+if(!VIBES.includes(prefs.vibe))prefs.vibe='Any';
+if(!['anywhere','same-region','different-country'].includes(prefs.region))prefs.region='anywhere';
+prefs.tags=Array.isArray(prefs.tags)?[...new Set(prefs.tags.filter(x=>typeof x==='string').map(x=>x.trim().toLowerCase().slice(0,24)).filter(Boolean))].slice(0,3):[];
+const savePrefs=()=>{try{localStorage.setItem('ajnabi_prefs',JSON.stringify(prefs))}catch(e){}};
 const sendPrefs=()=>{const{country,countrySet,...rest}=prefs;return{...rest,uiLang,tz:-new Date().getTimezoneOffset()}};
 let clientId=sessionStorage.getItem('ajnabi_client')||null,es=null,onlineShown=0,onlineTarget=0;
 /* Persistent blocks: a random on-device id (localStorage) is hashed here;
@@ -808,17 +844,31 @@ return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')
 let qTimer=null,qStart=0,curGame='wyr',gState={},endedTimer=null,socialIn=false,gProposal=null;
 function setOnline(n){onlineTarget=n;onlineShown=n;document.querySelectorAll('.onlineN').forEach(e=>e.textContent=t('online').replace('{n}',n.toLocaleString()))}
 function fillSelect(el,items,value,labelFn){el.innerHTML=items.map(v=>`<option value="${esc(v)}">${esc(labelFn?labelFn(v):v)}</option>`).join('');el.value=value}
+function prefSummaryText(){
+const parts=[];
+if(prefs.lang!=='Any')parts.push(prefs.lang);
+if(prefs.vibe!=='Any')parts.push(vibeLabel(prefs.vibe));
+prefs.tags.forEach(x=>parts.push('#'+x));
+if(prefs.region!=='anywhere')parts.push(t(prefs.region==='same-region'?'rSame':'rDiff'));
+return parts.join(' · ')}
+function renderPrefSummary(){
+const s=prefSummaryText(),el=$('prefSummary');
+if(el){el.textContent=s;el.hidden=!s}
+const d=defaultPrefs();
+const n=(prefs.lang!==d.lang?1:0)+(prefs.vibe!=='Any'?1:0)+prefs.tags.length+(prefs.region!=='anywhere'?1:0);
+$('prToggle').textContent=t('prefs')+(n?' · '+n:'');
+$('prefReset').textContent=ps2()[2]}
 function renderPrefs(){
-fillSelect($('langSel'),CHAT_LANGS,prefs.lang,v=>v==='Any'?'Any language':v);
-fillSelect($('vibeSel'),VIBES,prefs.vibe,v=>v==='Any'?'Any vibe':v);
+fillSelect($('langSel'),CHAT_LANGS,prefs.lang,v=>v==='Any'?ps2()[0]:v);
+fillSelect($('vibeSel'),VIBES,prefs.vibe,vibeLabel);
 fillSelect($('regionSel'),['anywhere','same-region','different-country'],prefs.region,
 v=>({anywhere:t('rAny'),'same-region':t('rSame'),'different-country':t('rDiff')}[v]));
-renderTags();renderFromLine();
+renderTags();renderFromLine();renderPrefSummary();
 }
 function renderTags(){const el=$('tagChips');el.innerHTML='';
 [...new Set([...TAGS,...prefs.tags])].forEach(tag=>{const b=document.createElement('button');b.type='button';
-b.className='chip'+(prefs.tags.includes(tag)?' on':'');b.textContent='#'+tag;
-b.onclick=()=>{prefs.tags=prefs.tags.includes(tag)?prefs.tags.filter(x=>x!==tag):prefs.tags.length<3?[...prefs.tags,tag]:prefs.tags;savePrefs();renderTags()};
+b.className='chip'+(prefs.tags.includes(tag)?' on':'');b.textContent='#'+tag;b.setAttribute('aria-pressed',prefs.tags.includes(tag));
+b.onclick=()=>{prefs.tags=prefs.tags.includes(tag)?prefs.tags.filter(x=>x!==tag):prefs.tags.length<3?[...prefs.tags,tag]:prefs.tags;savePrefs();renderTags();renderPrefSummary()};
 el.appendChild(b)})}
 function applyI18n(){
 document.documentElement.lang=uiLang==='hinglish'?'hi-Latn':uiLang;
@@ -838,14 +888,15 @@ setOnline(onlineTarget);
 $('uiLang').innerHTML=UI_LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
 $('uiLang').value=uiLang;
 $('uiLang').onchange=e=>{uiLang=e.target.value;localStorage.setItem('ajnabi_ui',uiLang);applyI18n()};
-$('langSel').onchange=e=>{prefs.lang=e.target.value;savePrefs()};
-$('vibeSel').onchange=e=>{prefs.vibe=e.target.value;savePrefs()};
-$('regionSel').onchange=e=>{prefs.region=e.target.value;savePrefs()};
+$('langSel').onchange=e=>{prefs.lang=e.target.value;savePrefs();renderPrefSummary()};
+$('vibeSel').onchange=e=>{prefs.vibe=e.target.value;savePrefs();renderPrefSummary()};
+$('regionSel').onchange=e=>{prefs.region=e.target.value;savePrefs();renderPrefSummary()};
 function addTag(){const v=$('customTag').value.trim().toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').slice(0,24);
-if(v&&prefs.tags.length<3&&!prefs.tags.includes(v)){prefs.tags.push(v);savePrefs();renderTags()}$('customTag').value=''}
+if(v&&prefs.tags.length<3&&!prefs.tags.includes(v)){prefs.tags.push(v);savePrefs();renderTags();renderPrefSummary()}$('customTag').value=''}
 $('addTag').onclick=addTag;
 $('customTag').addEventListener('keydown',e=>{if(e.key==='Enter')addTag()});
-$('prToggle').onclick=()=>{$('prPanel').classList.toggle('on');$('ppPanel').classList.remove('on');$('histPanel').classList.remove('on')};
+$('prefReset').onclick=()=>{Object.assign(prefs,defaultPrefs());savePrefs();renderPrefs()};
+$('prToggle').onclick=()=>{$('prPanel').classList.toggle('on');$('prToggle').setAttribute('aria-expanded',$('prPanel').classList.contains('on'));$('ppPanel').classList.remove('on');$('histPanel').classList.remove('on')};
 $('histToggle').onclick=()=>{$('histPanel').classList.toggle('on');$('prPanel').classList.remove('on');$('ppPanel').classList.remove('on');renderHistory()};
 /* One-tap start: tapping Start IS the 18+ affirmation (line under the
    button, 14 languages). Server still rejects a join without
@@ -1072,7 +1123,7 @@ reconnectTimer=setTimeout(()=>{if(gen===esGen)connect().catch(()=>scheduleReconn
 reconnectDelay=Math.min(reconnectDelay*2,10000)}
 let queueWanted=false,cancelPending=false;
 function queueScreen(note){queueWanted=true;e2eePregenerate(); /* keypair ready before match: first message never waits on keygen */cancelPending=false;show('queue');$('qPos').textContent=t('position')+' —';
-$('qNote').textContent=note||t('queueNote');qStart=Date.now();clearInterval(qTimer);
+const _ps=prefSummaryText();$('qNote').textContent=(note||t('queueNote'))+(_ps?' '+_ps:'');qStart=Date.now();clearInterval(qTimer);
 const qTick=()=>{const s=Math.floor((Date.now()-qStart)/1000);const el=$('qElapsed');if(el)el.textContent='Searching · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};qTick();
 qTimer=setInterval(()=>{if(document.body.dataset.screen!=='queue'){clearInterval(qTimer);return}
 qTick();const s=Math.round((Date.now()-qStart)/1000);
