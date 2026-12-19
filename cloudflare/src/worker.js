@@ -34,7 +34,7 @@ const IDLE_CLIENT_MS = 120000;
 const MAX_CLIENTS_DEFAULT = 10000; // env MAX_CLIENTS raises it on Paid (DO WS ceiling ~32,768)
 const MAX_PER_IP_DEFAULT = 25;   // concurrent sessions per IP (abuse cap; NAT-friendly)
 const SAVE_COALESCE_MS = 10000; // 10s: at most ~8.6k flushes/day, rows-written safe   // structural saves coalesce; messages never save
-const STATS_MIN_MS = 2000;
+const STATS_MIN_MS = 1000; // fresher queue position; broadcast is internal sends only
 const MSG_MAX_CHARS = 10000;
 const MSG_RATE_MAX = 30;
 const MSG_RATE_WINDOW_MS = 5000;
@@ -47,7 +47,7 @@ const MEDIA_GRANT_MS = 120000;
 const CALL_PROPOSAL_MS = 30000;
 const CALL_COOLDOWN_MS = 60000;
 const CALL_MAX_PROPOSALS = 5;
-const QUEUE_SWEEP_MS = 5000;
+const QUEUE_SWEEP_MS = 1500; // watchdog rematch: missed-match waiters recover in <=1.5s, not 5s
 const MEDIA_MAX_BYTES = 10 * 1024 * 1024; // 10 MB hard cap, chunked relay
 const MEDIA_CHUNK_B64 = 400000; // ~300 KB per chunk
 const MEDIA_MIMES = new Set(['image/jpeg','image/png','image/webp','image/gif',
@@ -586,8 +586,9 @@ export class Matchmaker {
     if (c.state === 'chat') return;
     if (!this.state.queue.includes(c.id)) { this.state.queue.push(c.id); c.queueSince = now(); }
     c.state = 'queue';
-    this.send(c, 'queued', { position: this.state.queue.indexOf(c.id) + 1, online: this.onlineCount(), fallbackMs: 0 });
-    this.matchWaiting();
+    this.matchWaiting(); // match first: instant pair never flashes a queue screen
+    if (c.state === 'queue')
+      this.send(c, 'queued', { position: this.state.queue.indexOf(c.id) + 1, online: this.onlineCount(), fallbackMs: 0 });
     this.broadcastStats();
   }
 
@@ -943,6 +944,13 @@ export class Matchmaker {
           if (c.inviteCode) delete this.state.invites[c.inviteCode];
           c.inviteCode = null; c.state = 'idle';
         }
+        // Skip -> next stranger in ONE round-trip (was skip ack, then a
+        // second queue action): requeue + rematch server-side right here.
+        if (body.then === 'queue' && this.connected(c)) {
+          if (c.state === 'ended') this.leaveRoom(c, 'next');
+          if (body.prefs) c.prefs = sanitizePrefs(body.prefs, edgeCountry);
+          this.joinQueue(c);
+        }
         return { ok: true };
       }
       case 'block': {
@@ -1137,6 +1145,7 @@ export class Matchmaker {
       // would need a captcha the user cannot see. Secret is a Worker
       // secret (never in code). Local dev without it skips verification.
       const devHashEarly = typeof msg.deviceHash === 'string' && HEX64_RE.test(msg.deviceHash) ? msg.deviceHash : null;
+      const blockKeyP = devHashEarly ? sha256hex(devHashEarly + ':block').then(h => h.slice(0, 32)) : Promise.resolve(null); // hash while siteverify runs
       const existingEarly = typeof msg.clientId === 'string' ? this.client(msg.clientId) : null;
       const isResume = !!(existingEarly && !(existingEarly.tokenExpiresAt && existingEarly.tokenExpiresAt <= now())
         && !(existingEarly.deviceHash && devHashEarly !== existingEarly.deviceHash));
@@ -1170,7 +1179,7 @@ export class Matchmaker {
       // device id are never stored.
       const deviceHash = typeof msg.deviceHash === 'string' && HEX64_RE.test(msg.deviceHash)
         ? msg.deviceHash : null;
-      const blockKey = deviceHash ? (await sha256hex(deviceHash + ':block')).slice(0, 32) : null;
+      const blockKey = await blockKeyP;
       const blockedKeys = Array.isArray(msg.blockedKeys)
         ? [...new Set(msg.blockedKeys.slice(0, 200).filter(k => typeof k === 'string' && BLOCKKEY_RE.test(k)))]
         : [];

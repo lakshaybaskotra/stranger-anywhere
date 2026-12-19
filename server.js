@@ -483,8 +483,9 @@ function joinQueue(client) {
   // fallback clock — that delayed the anyone-match indefinitely (fairness).
   if (!queue.includes(client.id)) { queue.push(client.id); client.queueSince = now(); }
   client.state = 'queue';
-  send(client, 'queued', { position: queue.indexOf(client.id) + 1, online: onlineCount(), fallbackMs: 0 });
-  while (tryMatch()) {}
+  while (tryMatch()) {} // match first: instant pair never flashes a queue screen
+  if (client.state === 'queue')
+    send(client, 'queued', { position: queue.indexOf(client.id) + 1, online: onlineCount(), fallbackMs: 0 });
   broadcastStats();
 }
 
@@ -921,6 +922,11 @@ function handleAction(client, body) {
       } else if (client.state === 'invite_wait') {
         if (client.inviteCode) invites.delete(client.inviteCode);
         client.inviteCode = null; client.state = 'idle';
+      }
+      if (body.then === 'queue') { // skip -> next stranger, one round-trip
+        if (client.state === 'ended') leaveRoom(client, 'next');
+        if (body.prefs) client.prefs = sanitizePrefs(body.prefs, client.edgeCountry);
+        joinQueue(client);
       }
       return { ok: true };
     }

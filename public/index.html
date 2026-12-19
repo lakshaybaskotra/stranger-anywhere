@@ -1031,10 +1031,10 @@ tsToken=tok||'';
 const ready=!!tsToken;
 $('startBtn').disabled=!ready;$('invBtn').disabled=!ready;
 $('tsStatus').textContent=ready?'Human check done — you can start.':'Complete the human check to start.';
-if(ready){const w=tsWaiters;tsWaiters=[];w.forEach(r=>r(tsToken))}}
+if(ready){const w=tsWaiters;tsWaiters=[];w.forEach(r=>r(tsToken));if(window.__warmWs)window.__warmWs()}} /* pre-open WS while user reaches for Start: handshake off the critical path */
 function tsRender(){
 if(tsWidget!==null)return;
-if(!window.turnstile){setTimeout(tsRender,250);return}
+if(!window.turnstile){setTimeout(tsRender,100);return}
 try{tsWidget=turnstile.render('#turnstileBox',{sitekey:TURNSTILE_SITEKEY,
 appearance:'always',
 callback:tok=>tsSetReady(tok),
@@ -1049,11 +1049,11 @@ if(tsToken)return Promise.resolve(tsToken);
 tsRender();
 return new Promise(res=>{tsWaiters.push(res);
 setTimeout(()=>{const i=tsWaiters.indexOf(res);if(i>=0){tsWaiters.splice(i,1);res(tsToken)}},60000)})}
-tsRender();
+tsRender();deviceHash(); /* hash ready before Start, not during it */
 /* ---------------- server ---------------- */
 async function api(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
 const act=(type,extra={})=>api('/api/action',{clientId,type,...extra});
-let esGen=0,reconnectTimer=null,reconnectDelay=1000,sessionReplaced=false;
+let esGen=0,reconnectTimer=null,reconnectDelay=300,sessionReplaced=false;
 async function connect(){
 const gen=++esGen;sessionReplaced=false;
 const turnstileToken=await getTurnstileToken();
@@ -1066,13 +1066,13 @@ if(es)es.close();
 es=new EventSource('/api/events?ticket='+encodeURIComponent(j.sseTicket));
 for(const[ev,fn]of Object.entries(handlers))es.addEventListener(ev,e=>fn(JSON.parse(e.data)));
 es.onerror=()=>{if(gen!==esGen||sessionReplaced)return;es.close();scheduleReconnect(gen)};
-await new Promise(r=>{const t=setTimeout(r,3000);es.addEventListener('hello',()=>{clearTimeout(t);reconnectDelay=1000;r()},{once:true})});
+await new Promise(r=>{const t=setTimeout(r,3000);es.addEventListener('hello',()=>{clearTimeout(t);reconnectDelay=300;r()},{once:true})});
 }
 function scheduleReconnect(gen){clearTimeout(reconnectTimer);
 reconnectTimer=setTimeout(()=>{if(gen===esGen)connect().catch(()=>scheduleReconnect(gen))},reconnectDelay);
-reconnectDelay=Math.min(reconnectDelay*2,15000)}
+reconnectDelay=Math.min(reconnectDelay*2,10000)}
 let queueWanted=false,cancelPending=false;
-function queueScreen(note){queueWanted=true;cancelPending=false;show('queue');$('qPos').textContent=t('position')+' —';
+function queueScreen(note){queueWanted=true;e2eePregenerate(); /* keypair ready before match: first message never waits on keygen */cancelPending=false;show('queue');$('qPos').textContent=t('position')+' —';
 $('qNote').textContent=note||t('queueNote');qStart=Date.now();clearInterval(qTimer);
 const qTick=()=>{const s=Math.floor((Date.now()-qStart)/1000);const el=$('qElapsed');if(el)el.textContent='Searching · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};qTick();
 qTimer=setInterval(()=>{if(document.body.dataset.screen!=='queue'){clearInterval(qTimer);return}
@@ -1108,7 +1108,7 @@ try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){
 $('shareQ').onclick=shareSite;$('shareBtn').onclick=shareSite;
 let cancelTapAt=0;
 function cancelQueueNow(){if(document.body.dataset.screen!=='queue'&&!queueWanted)return;
-queueWanted=false;cancelPending=true;clearInterval(qTimer);
+queueWanted=false;cancelPending=true;clearInterval(qTimer);e2eePre=null;
 if(window.__clearQueueIntent)window.__clearQueueIntent();
 $('invRow').classList.remove('on');show('home',true);
 /* server cleanup AFTER home has painted, so fetches never compete
@@ -1132,10 +1132,15 @@ $('cancelQ').onclick=()=>{if(Date.now()-cancelTapAt>600)cancelQueueNow()};
 let e2ee=null; /* {priv,pubJwk,partnerPub,key,ready,outbox:[]} */
 const b64=buf=>{const u=new Uint8Array(buf);let x='';for(let i=0;i<u.length;i+=32768)x+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(x)};
 const unb64=x=>{const bin=atob(x);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+let e2eePre=null; /* keypair generated while queueing; never sent until a match exists, used for exactly one chat */
+function e2eePregenerate(){if(e2eePre)return;e2eePre=(async()=>{const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
+return{priv:kp.privateKey,pubJwk:await crypto.subtle.exportKey('jwk',kp.publicKey)}})().catch(()=>null)}
 async function e2eeStart(){$('e2eeLabelText').textContent='Securing chat…';e2ee={priv:null,pubJwk:null,partnerPub:null,key:null,ready:false,outbox:[]};
-try{const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
-if(!e2ee)return;e2ee.priv=kp.privateKey;
-e2ee.pubJwk=await crypto.subtle.exportKey('jwk',kp.publicKey);
+try{const pre=e2eePre;e2eePre=null;const kp=pre?await pre:null;
+if(kp){if(!e2ee)return;e2ee.priv=kp.priv;e2ee.pubJwk=kp.pubJwk}
+else{const gen=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
+if(!e2ee)return;e2ee.priv=gen.privateKey;
+e2ee.pubJwk=await crypto.subtle.exportKey('jwk',gen.publicKey)}
 await act('e2ee_key',{pub:{kty:'EC',crv:'P-256',x:e2ee.pubJwk.x,y:e2ee.pubJwk.y}});
 await e2eeMaybeReady()}catch(e){addMsg('Secure chat could not start on this browser.','sys')}}
 async function e2eeMaybeReady(){if(!e2ee||e2ee.ready||!e2ee.priv||!e2ee.partnerPub)return;
@@ -1297,7 +1302,7 @@ else if(!r.ok)addMsg('Message could not be sent securely.','sys')}catch(e){addMs
 if(e2ee&&e2ee.ready)sendEnc();else{addMsg('🔒 Securing chat… your message will send encrypted in a moment.','sys');whenE2eeReady(sendEnc)}};
 $('newIce').onclick=()=>act('icebreaker_new');
 let skipping=false;
-$('nextBtn').onclick=async()=>{skipping=true;await act('skip');startQueue()}; /* skip = instant next random stranger, no modal */
+$('nextBtn').onclick=()=>{skipping=true;hideEnded();queueScreen(t('queueNote'));act('skip',{then:'queue',prefs:sendPrefs()})}; /* skip+requeue ONE round-trip, queue screen instantly */
 $('skipTopBtn').onclick=()=>$('nextBtn').click();
 $('gClose').onclick=()=>$('gPanel').classList.remove('on');
 $('gBtn').onclick=()=>{closeSheet();$('gPanel').classList.toggle('on')};

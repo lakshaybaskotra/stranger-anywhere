@@ -10,7 +10,7 @@ import { transformSync } from 'esbuild';
 const src = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
 
 const startMarker = "async function api(path,body)";
-const endMarker = "reconnectDelay=Math.min(reconnectDelay*2,15000)}";
+const endMarker = "reconnectDelay=Math.min(reconnectDelay*2,10000)}";
 const start = src.indexOf(startMarker);
 const end = src.indexOf(endMarker);
 if (start < 0 || end < 0 || end < start) {
@@ -25,7 +25,12 @@ function wsSend(obj){if(es&&es.readyState===1)es.send(JSON.stringify(obj))}
 function wsCall(obj){return new Promise(res=>{const id=++wsAckSeq;wsPending.set(id,res);
 wsSend({...obj,id});setTimeout(()=>{if(wsPending.delete(id))res({ok:false,error:'timeout'})},10000)})}
 const act=(type,extra={})=>wsCall({kind:'action',type,...extra});
-let esGen=0,reconnectTimer=null,reconnectDelay=1000,sessionReplaced=false;
+let esGen=0,reconnectTimer=null,reconnectDelay=300,sessionReplaced=false;
+let warmWs=null; /* socket pre-opened when human check passes; adopted by connect() so Start pays no handshake */
+window.__warmWs=()=>{if(clientId||warmWs||(es&&es.readyState<2))return;
+try{const proto=location.protocol==='https:'?'wss:':'ws:';
+warmWs=new WebSocket(proto+'//'+location.host+'/api/ws');
+warmWs.onclose=()=>{warmWs=null};warmWs.onerror=()=>{try{warmWs.close()}catch(e){}warmWs=null}}catch(e){warmWs=null}};
 function addBusyNotice(msg){let el=document.getElementById('busyNote');if(!el){el=document.createElement('p');el.id='busyNote';el.className='note';const home=document.getElementById('s-home');if(home)home.appendChild(el)}el.textContent=msg}
 let connectIntent=null; /* retry must remember WHY we connected (queue!) — losing it bounced users home forever */
 window.__clearQueueIntent=()=>{connectIntent=null}; /* Cancel must also kill the reconnect intent, or a dead-socket cancel re-queues on reconnect */
@@ -33,10 +38,11 @@ async function connect(intent){
 const gen=++esGen;sessionReplaced=false;if(intent)connectIntent=intent;intent=connectIntent;
 if(es&&es.readyState===1&&clientId)return; /* already live */
 if(es)try{es.close()}catch(e){}
-const proto=location.protocol==='https:'?'wss:':'ws:';
-es=new WebSocket(proto+'//'+location.host+'/api/ws');
+if(warmWs&&warmWs.readyState<2){es=warmWs;warmWs=null} /* adopt pre-opened socket */
+else{const proto=location.protocol==='https:'?'wss:':'ws:';
+es=new WebSocket(proto+'//'+location.host+'/api/ws')}
 const tokenP=clientId?Promise.resolve(tsToken):getTurnstileToken();const devP=deviceHash();const blockedP=blockedKeys(); /* resume of a verified session needs no fresh captcha (server enforces); new sessions wait for the solved landing check */
-const opened=await new Promise(r=>{const t=setTimeout(()=>r(false),5000);
+const opened=es.readyState===1?true:await new Promise(r=>{const t=setTimeout(()=>r(false),5000);
 es.onopen=()=>{clearTimeout(t);r(true)};es.onerror=()=>{clearTimeout(t);r(false)}});
 if(gen!==esGen)return;
 if(!opened){scheduleReconnect(gen);return}
@@ -60,11 +66,18 @@ scheduleReconnect(gen);return}
 tsConsume(); /* single-use token spent; next Start needs a fresh solve */
 const prevId=clientId;clientId=j.clientId;sessionStorage.setItem('ajnabi_client',clientId);
 if(prevId&&prevId!==clientId&&!j.resumed){clearChat();hideEnded();show('home')} /* old session gone: reset; resumed=token rotated */
-reconnectDelay=1000;connectIntent=null;
+reconnectDelay=300;connectIntent=null;
 }
 function scheduleReconnect(gen){clearTimeout(reconnectTimer);
-reconnectTimer=setTimeout(()=>{if(gen===esGen)connect(connectIntent).catch(()=>scheduleReconnect(gen))},reconnectDelay+Math.random()*2000);
-reconnectDelay=Math.min(reconnectDelay*2,15000)}`;
+if(queueWanted&&!connectIntent)connectIntent='queue'; /* dropped while waiting: rejoin straight into queue */
+reconnectTimer=setTimeout(()=>{if(gen===esGen)connect(connectIntent).catch(()=>scheduleReconnect(gen))},reconnectDelay+Math.random()*500);
+reconnectDelay=Math.min(reconnectDelay*2,10000)}
+/* tab back / network back: reconnect now, don't wait out the backoff */
+const wakeReconnect=()=>{if(document.hidden)return;if(es&&es.readyState<2)return;
+if(!queueWanted&&document.body.dataset.screen!=='chat'&&document.body.dataset.screen!=='queue')return;
+clearTimeout(reconnectTimer);reconnectDelay=300;connect(queueWanted?'queue':connectIntent).catch(()=>{})};
+document.addEventListener('visibilitychange',wakeReconnect);
+window.addEventListener('online',wakeReconnect);`;
 
 let out = src.slice(0, start) + transport + src.slice(end + endMarker.length);
 /* join+queue in ONE round-trip (server queues right after join ack path) */
